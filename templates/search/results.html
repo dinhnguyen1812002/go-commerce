@@ -1,0 +1,88 @@
+
+{{template "layouts/base.html" .}}
+
+{{define "content"}}
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold mb-2">Kết quả tìm kiếm</h1>
+        {{if .query}}
+            <p class="text-gray-600">Tìm kiếm cho: "<strong>{{.query}}</strong>" - {{.total}} kết quả</p>
+        {{else}}
+            <p class="text-gray-600">{{.total}} sản phẩm</p>
+        {{end}}
+    </div>
+
+    {{if .products}}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {{range .products}}
+        <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300">
+            <div class="relative">
+                {{if .Images}}
+                    <img src="{{(index .Images 0).ImageURL}}" alt="{{.Name}}" class="w-full h-48 object-cover">
+                {{else}}
+                    <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
+                        <i class="fas fa-image text-gray-400 text-4xl"></i>
+                    </div>
+                {{end}}
+                {{if .IsFeatured}}
+                    <span class="absolute top-2 left-2 bg-red-500 text-white px-2 py-1 rounded text-xs">Nổi bật</span>
+                {{end}}
+            </div>
+            <div class="p-4">
+                <h3 class="font-semibold text-lg mb-2 truncate">
+                    <a href="/products/{{.ID}}" class="hover:text-blue-600">{{.Name}}</a>
+                </h3>
+                <p class="text-gray-600 text-sm mb-2">{{.Category.Name}}</p>
+                <p class="text-gray-700 text-sm mb-2 line-clamp-2">{{.Description}}</p>
+                <div class="flex justify-between items-center">
+                    <div>
+                        {{if .SalePrice}}
+                            <span class="text-red-600 font-bold text-lg">{{printf "%.0f" .SalePrice}}đ</span>
+                            <span class="text-gray-400 line-through text-sm ml-1">{{printf "%.0f" .Price}}đ</span>
+                        {{else}}
+                            <span class="text-blue-600 font-bold text-lg">{{printf "%.0f" .Price}}đ</span>
+                        {{end}}
+                    </div>
+                    <button onclick="addToCart({{.ID}})" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">
+                        <i class="fas fa-cart-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {{end}}
+    </div>
+
+    <!-- Pagination -->
+    {{if gt .totalPages 1}}
+    <div class="flex justify-center">
+        <nav class="flex space-x-2">
+            {{if gt .page 1}}
+                <a href="?q={{.query}}&page={{sub .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Trước</a>
+            {{end}}
+            
+            {{range $i := sequence 1 .totalPages}}
+                {{if eq $i $.page}}
+                    <span class="px-3 py-2 bg-blue-600 text-white rounded-md">{{$i}}</span>
+                {{else}}
+                    <a href="?q={{$.query}}&page={{$i}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
+                {{end}}
+            {{end}}
+            
+            {{if lt .page .totalPages}}
+                <a href="?q={{.query}}&page={{add .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
+            {{end}}
+        </nav>
+    </div>
+    {{end}}
+    {{else}}
+    <div class="text-center py-16">
+        <i class="fas fa-search text-6xl text-gray-400 mb-4"></i>
+        <h2 class="text-2xl font-semibold text-gray-600 mb-4">Không tìm thấy kết quả nào</h2>
+        <p class="text-gray-500 mb-8">Thử tìm kiếm với từ khóa khác hoặc xem các sản phẩm khác.</p>
+        <a href="/products" class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700">
+            Xem tất cả sản phẩm
+        </a>
+    </div>
+    {{end}}
+</div>
+{{end}}

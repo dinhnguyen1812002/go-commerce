@@ -1,0 +1,110 @@
+
+{{template "admin/layout.html" .}}
+
+{{define "admin-content"}}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold">Quản lý đơn hàng</h2>
+</div>
+
+<!-- Filters -->
+<div class="bg-white rounded-lg shadow p-6 mb-6">
+    <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+            <input type="text" name="search" value="{{.filters.search}}" placeholder="Tìm kiếm mã đơn hàng..." class="w-full p-2 border border-gray-300 rounded-md">
+        </div>
+        <div>
+            <select name="status" class="w-full p-2 border border-gray-300 rounded-md">
+                <option value="">Tất cả trạng thái</option>
+                <option value="pending" {{if eq "pending" (index $.filters "status")}}selected{{end}}>Chờ xử lý</option>
+                <option value="confirmed" {{if eq "confirmed" (index $.filters "status")}}selected{{end}}>Đã xác nhận</option>
+                <option value="processing" {{if eq "processing" (index $.filters "status")}}selected{{end}}>Đang xử lý</option>
+                <option value="shipped" {{if eq "shipped" (index $.filters "status")}}selected{{end}}>Đã gửi</option>
+                <option value="delivered" {{if eq "delivered" (index $.filters "status")}}selected{{end}}>Đã giao</option>
+                <option value="cancelled" {{if eq "cancelled" (index $.filters "status")}}selected{{end}}>Đã hủy</option>
+            </select>
+        </div>
+        <div>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 w-full">Lọc</button>
+        </div>
+    </form>
+</div>
+
+<!-- Orders Table -->
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mã đơn</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Khách hàng</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tổng tiền</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thanh toán</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày tạo</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {{range .orders}}
+            <tr>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#{{.OrderNumber}}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{.User.FirstName}} {{.User.LastName}}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{printf "%.0f" .TotalAmount}}đ</td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+                        {{if eq .Status "pending"}}bg-yellow-100 text-yellow-800{{end}}
+                        {{if eq .Status "confirmed"}}bg-blue-100 text-blue-800{{end}}
+                        {{if eq .Status "processing"}}bg-purple-100 text-purple-800{{end}}
+                        {{if eq .Status "shipped"}}bg-orange-100 text-orange-800{{end}}
+                        {{if eq .Status "delivered"}}bg-green-100 text-green-800{{end}}
+                        {{if eq .Status "cancelled"}}bg-red-100 text-red-800{{end}}">
+                        {{if eq .Status "pending"}}Chờ xử lý{{end}}
+                        {{if eq .Status "confirmed"}}Đã xác nhận{{end}}
+                        {{if eq .Status "processing"}}Đang xử lý{{end}}
+                        {{if eq .Status "shipped"}}Đã gửi{{end}}
+                        {{if eq .Status "delivered"}}Đã giao{{end}}
+                        {{if eq .Status "cancelled"}}Đã hủy{{end}}
+                    </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+                        {{if eq .PaymentStatus "pending"}}bg-yellow-100 text-yellow-800{{end}}
+                        {{if eq .PaymentStatus "paid"}}bg-green-100 text-green-800{{end}}
+                        {{if eq .PaymentStatus "failed"}}bg-red-100 text-red-800{{end}}">
+                        {{if eq .PaymentStatus "pending"}}Chờ thanh toán{{end}}
+                        {{if eq .PaymentStatus "paid"}}Đã thanh toán{{end}}
+                        {{if eq .PaymentStatus "failed"}}Thất bại{{end}}
+                    </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{.CreatedAt.Format "02/01/2006 15:04"}}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <a href="/admin/orders/{{.ID}}" class="text-blue-600 hover:text-blue-900">Xem chi tiết</a>
+                </td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{{if gt .totalPages 1}}
+<div class="flex justify-center mt-6">
+    <nav class="flex space-x-2">
+        {{if gt .page 1}}
+            <a href="?page={{sub .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Trước</a>
+        {{end}}
+        
+        {{range $i := sequence 1 .totalPages}}
+            {{if eq $i $.page}}
+                <span class="px-3 py-2 bg-blue-600 text-white rounded-md">{{$i}}</span>
+            {{else}}
+                <a href="?page={{$i}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
+            {{end}}
+        {{end}}
+        
+        {{if lt .page .totalPages}}
+            <a href="?page={{add .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
+        {{end}}
+    </nav>
+</div>
+{{end}}
+{{end}}

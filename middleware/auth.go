@@ -32,6 +32,23 @@ func AuthRequired() gin.HandlerFunc {
 	}
 }
 
+func UserData() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		token, err := c.Cookie("token")
+		if err == nil {
+			claims, err := utils.ValidateJWT(token)
+			if err == nil {
+				// Get user data from database
+				var user models.User
+				if err := config.DB.First(&user, claims.UserID).Error; err == nil {
+					c.Set("user", user)
+				}
+			}
+		}
+		c.Next()
+	}
+}
+
 func AdminRequired() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role, exists := c.Get("userRole")

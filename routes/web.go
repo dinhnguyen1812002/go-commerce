@@ -2,6 +2,8 @@
 package routes
 
 import (
+	"html/template"
+	
 	"ecommerce/controllers"
 	"ecommerce/middleware"
 	
@@ -9,11 +11,48 @@ import (
 )
 
 func SetupRoutes(r *gin.Engine) {
+	// Global middleware for user data
+	r.Use(middleware.UserData())
+	
+	// Add template functions
+	r.SetFuncMap(template.FuncMap{
+		"add": func(a, b int) int {
+			return a + b
+		},
+		"sub": func(a, b int) int {
+			return a - b
+		},
+		"mul": func(a, b float64) float64 {
+			return a * b
+		},
+		"float64": func(i int) float64 {
+			return float64(i)
+		},
+		"substr": func(s string, start, length int) string {
+			if start < 0 || start >= len(s) {
+				return ""
+			}
+			end := start + length
+			if end > len(s) {
+				end = len(s)
+			}
+			return s[start:end]
+		},
+		"sequence": func(start, end int) []int {
+			var result []int
+			for i := start; i <= end; i++ {
+				result = append(result, i)
+			}
+			return result
+		},
+	})
+	
 	// Controllers
 	homeController := &controllers.HomeController{}
 	productController := &controllers.ProductController{}
 	cartController := &controllers.CartController{}
 	authController := &controllers.AuthController{}
+	adminController := &controllers.AdminController{}
 	
 	// Public routes
 	r.GET("/", homeController.Index)
@@ -49,6 +88,11 @@ func SetupRoutes(r *gin.Engine) {
 	admin := r.Group("/admin")
 	admin.Use(middleware.AuthRequired(), middleware.AdminRequired())
 	{
-		// Admin dashboard and management routes will be added here
+		admin.GET("/", adminController.Dashboard)
+		admin.GET("/products", adminController.ProductsIndex)
+		admin.GET("/users", adminController.UsersIndex)
+		admin.GET("/orders", adminController.OrdersIndex)
+		admin.GET("/orders/:id", adminController.OrderShow)
+		admin.POST("/orders/:id/status", adminController.UpdateOrderStatus)
 	}
 }
