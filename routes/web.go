@@ -53,6 +53,8 @@ func SetupRoutes(r *gin.Engine) {
 	cartController := &controllers.CartController{}
 	authController := &controllers.AuthController{}
 	adminController := &controllers.AdminController{}
+	wishlistController := &controllers.WishlistController{}
+	userController := &controllers.UserController{}
 	
 	// Public routes
 	r.GET("/", homeController.Index)
@@ -82,6 +84,19 @@ func SetupRoutes(r *gin.Engine) {
 		protected.POST("/cart/add", cartController.Add)
 		protected.PUT("/cart/:id", cartController.Update)
 		protected.DELETE("/cart/:id", cartController.Remove)
+		
+		// Wishlist routes
+		protected.GET("/wishlist", wishlistController.Index)
+		protected.POST("/wishlist/add", wishlistController.Add)
+		protected.POST("/wishlist/toggle", wishlistController.Toggle)
+		protected.DELETE("/wishlist/:id", wishlistController.Remove)
+		
+		// User profile routes
+		protected.GET("/profile", userController.Profile)
+		protected.POST("/profile/update", userController.UpdateProfile)
+		protected.POST("/profile/change-password", userController.ChangePassword)
+		protected.GET("/profile/orders", userController.OrderHistory)
+		protected.GET("/profile/orders/:id", userController.OrderDetail)
 	}
 	
 	// Admin routes

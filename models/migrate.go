@@ -15,6 +15,7 @@ func Migrate() {
 		&CartItem{},
 		&Order{},
 		&OrderItem{},
+		&WishlistItem{},
 	)
 	
 	if err != nil {

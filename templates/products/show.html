@@ -80,15 +80,21 @@
                     </div>
                 </div>
                 
-                {{if gt .product.Stock 0}}
-                    <button onclick="addToCartWithQuantity({{.product.ID}})" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 flex-1">
-                        <i class="fas fa-cart-plus mr-2"></i>Thêm vào giỏ hàng
+                <div class="flex space-x-3">
+                    {{if gt .product.Stock 0}}
+                        <button onclick="addToCartWithQuantity({{.product.ID}})" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 flex-1">
+                            <i class="fas fa-cart-plus mr-2"></i>Thêm vào giỏ hàng
+                        </button>
+                    {{else}}
+                        <button disabled class="bg-gray-400 text-white px-6 py-3 rounded-lg flex-1 cursor-not-allowed">
+                            Hết hàng
+                        </button>
+                    {{end}}
+                    
+                    <button onclick="toggleWishlist({{.product.ID}})" class="bg-pink-600 text-white px-4 py-3 rounded-lg hover:bg-pink-700">
+                        <i class="fas fa-heart"></i>
                     </button>
-                {{else}}
-                    <button disabled class="bg-gray-400 text-white px-6 py-3 rounded-lg flex-1 cursor-not-allowed">
-                        Hết hàng
-                    </button>
-                {{end}}
+                </div>
             </div>
 
             <div class="border-t pt-6">
@@ -168,6 +174,28 @@ function addToCartWithQuantity(productId) {
             'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: `product_id=${productId}&quantity=${quantity}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.message) {
+            alert(data.message);
+        } else {
+            alert(data.error || 'Có lỗi xảy ra');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Có lỗi xảy ra');
+    });
+}
+
+function toggleWishlist(productId) {
+    fetch('/wishlist/toggle', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `product_id=${productId}`
     })
     .then(response => response.json())
     .then(data => {

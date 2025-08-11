@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -17,25 +16,29 @@
                 <div class="flex items-center">
                     <a href="/" class="text-2xl font-bold text-blue-600">E-Commerce</a>
                 </div>
-                
+
                 <!-- Search -->
                 <div class="flex-1 max-w-lg mx-8">
                     <form action="/search" method="GET" class="relative">
-                        <input type="text" name="q" placeholder="Tìm kiếm sản phẩm..." 
+                        <input type="text" name="q" placeholder="Tìm kiếm sản phẩm..."
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <button type="submit" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
                             <i class="fas fa-search"></i>
                         </button>
                     </form>
                 </div>
-                
+
                 <!-- Navigation -->
                 <nav class="flex items-center space-x-4">
+                    <a href="/wishlist" class="flex items-center text-gray-600 hover:text-blue-600">
+                        <i class="fas fa-heart mr-1"></i>
+                        Yêu thích
+                    </a>
                     <a href="/cart" class="relative p-2 text-gray-600 hover:text-blue-600">
                         <i class="fas fa-shopping-cart text-xl"></i>
                         <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
                     </a>
-                    
+
                     {{if .user}}
                         <div class="relative group">
                             <button class="flex items-center space-x-1 text-gray-600 hover:text-blue-600">
@@ -43,12 +46,10 @@
                                 <span>{{.user.FirstName}}</span>
                                 <i class="fas fa-chevron-down text-xs"></i>
                             </button>
-                            <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                                <a href="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Tài khoản</a>
-                                <a href="/orders" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Đơn hàng</a>
-                                {{if eq .user.Role "admin"}}
-                                    <a href="/admin" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Quản trị</a>
-                                {{end}}
+                            <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10 hidden group-hover:block">
+                                <a href="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Thông tin cá nhân</a>
+                                <a href="/profile/orders" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Đơn hàng của tôi</a>
+                                <a href="/wishlist" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Danh sách yêu thích</a>
                                 <form action="/auth/logout" method="POST" class="block">
                                     <button type="submit" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Đăng xuất</button>
                                 </form>
@@ -61,7 +62,7 @@
                 </nav>
             </div>
         </div>
-        
+
         <!-- Categories Menu -->
         <div class="border-t border-gray-200">
             <div class="container mx-auto px-4">
@@ -118,7 +119,7 @@
             </div>
         </div>
     </footer>
-    
+
     <script>
         // Basic JavaScript for interactivity
         document.addEventListener('DOMContentLoaded', function() {
@@ -138,6 +139,30 @@
                         // Update cart count if needed
                     } else {
                         alert(data.error || 'Có lỗi xảy ra');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra');
+                });
+            };
+
+            // Add to wishlist functionality
+            window.addToWishlist = function(productId) {
+                fetch('/wishlist/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `product_id=${productId}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.message) {
+                        alert(data.message);
+                        // Optionally update UI, e.g., change heart icon color
+                    } else {
+                        alert(data.error || 'Có lỗi xảy ra khi thêm vào wishlist');
                     }
                 })
                 .catch(error => {
