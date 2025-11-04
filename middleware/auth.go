@@ -1,11 +1,12 @@
-
 package middleware
 
 import (
+	"ecommerce/config"
+	"ecommerce/models"
 	"net/http"
-	
+
 	"ecommerce/utils"
-	
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -17,7 +18,7 @@ func AuthRequired() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		
+
 		claims, err := utils.ValidateJWT(token)
 		if err != nil {
 			c.SetCookie("token", "", -1, "/", "", false, true)
@@ -25,7 +26,7 @@ func AuthRequired() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		
+
 		c.Set("userID", claims.UserID)
 		c.Set("userRole", claims.Role)
 		c.Next()

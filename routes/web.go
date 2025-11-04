@@ -1,21 +1,17 @@
-
 package routes
 
 import (
-	"html/template"
-	
+	"text/template"
+
 	"ecommerce/controllers"
 	"ecommerce/middleware"
-	
+
 	"github.com/gin-gonic/gin"
 )
 
-func SetupRoutes(r *gin.Engine) {
-	// Global middleware for user data
-	r.Use(middleware.UserData())
-	
-	// Add template functions
-	r.SetFuncMap(template.FuncMap{
+// GetTemplateFunctions returns custom template functions
+func GetTemplateFunctions() template.FuncMap {
+	return template.FuncMap{
 		"add": func(a, b int) int {
 			return a + b
 		},
@@ -45,8 +41,25 @@ func SetupRoutes(r *gin.Engine) {
 			}
 			return result
 		},
-	})
-	
+		"list": func(items ...string) []string {
+			return items
+		},
+		"gt": func(a, b int) bool {
+			return a > b
+		},
+		"lt": func(a, b int) bool {
+			return a < b
+		},
+		"eq": func(a, b interface{}) bool {
+			return a == b
+		},
+	}
+}
+
+func SetupRoutes(r *gin.Engine) {
+	// Global middleware for user data
+	r.Use(middleware.UserData())
+
 	// Controllers
 	homeController := &controllers.HomeController{}
 	productController := &controllers.ProductController{}
@@ -55,16 +68,16 @@ func SetupRoutes(r *gin.Engine) {
 	adminController := &controllers.AdminController{}
 	wishlistController := &controllers.WishlistController{}
 	userController := &controllers.UserController{}
-	
+
 	// Public routes
 	r.GET("/", homeController.Index)
 	r.GET("/search", homeController.Search)
-	
+
 	// Product routes
 	r.GET("/products", productController.Index)
 	r.GET("/products/:id", productController.Show)
 	r.GET("/categories/:slug", productController.Category)
-	
+
 	// Auth routes
 	auth := r.Group("/auth")
 	{
@@ -74,7 +87,7 @@ func SetupRoutes(r *gin.Engine) {
 		auth.POST("/register", authController.Register)
 		auth.POST("/logout", authController.Logout)
 	}
-	
+
 	// Protected routes
 	protected := r.Group("/")
 	protected.Use(middleware.AuthRequired())
@@ -84,13 +97,13 @@ func SetupRoutes(r *gin.Engine) {
 		protected.POST("/cart/add", cartController.Add)
 		protected.PUT("/cart/:id", cartController.Update)
 		protected.DELETE("/cart/:id", cartController.Remove)
-		
+
 		// Wishlist routes
 		protected.GET("/wishlist", wishlistController.Index)
 		protected.POST("/wishlist/add", wishlistController.Add)
 		protected.POST("/wishlist/toggle", wishlistController.Toggle)
 		protected.DELETE("/wishlist/:id", wishlistController.Remove)
-		
+
 		// User profile routes
 		protected.GET("/profile", userController.Profile)
 		protected.POST("/profile/update", userController.UpdateProfile)
@@ -98,7 +111,7 @@ func SetupRoutes(r *gin.Engine) {
 		protected.GET("/profile/orders", userController.OrderHistory)
 		protected.GET("/profile/orders/:id", userController.OrderDetail)
 	}
-	
+
 	// Admin routes
 	admin := r.Group("/admin")
 	admin.Use(middleware.AuthRequired(), middleware.AdminRequired())
@@ -106,8 +119,8 @@ func SetupRoutes(r *gin.Engine) {
 		admin.GET("/", adminController.Dashboard)
 		admin.GET("/products", adminController.ProductsIndex)
 		admin.GET("/users", adminController.UsersIndex)
-		admin.GET("/orders", adminController.OrdersIndex)
-		admin.GET("/orders/:id", adminController.OrderShow)
-		admin.POST("/orders/:id/status", adminController.UpdateOrderStatus)
+		//admin.GET("/orders", adminController.OrdersIndex)
+		//admin.GET("/orders/:id", adminController.OrderShow)
+		//admin.POST("/orders/:id/status", adminController.UpdateOrderStatus)
 	}
 }
