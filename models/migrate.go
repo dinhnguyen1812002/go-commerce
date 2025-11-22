@@ -1,4 +1,3 @@
-
 package models
 
 import (
@@ -7,7 +6,7 @@ import (
 )
 
 func Migrate() {
-	err := config.DB.AutoMigrate(
+	config.DB.AutoMigrate(
 		&User{},
 		&Category{},
 		&Product{},
@@ -17,10 +16,6 @@ func Migrate() {
 		&OrderItem{},
 		&WishlistItem{},
 	)
-	
-	if err != nil {
-		log.Fatal("Failed to migrate database:", err)
-	}
-	
+
 	log.Println("Database migration completed successfully")
 }

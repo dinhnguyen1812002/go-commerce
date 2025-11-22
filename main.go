@@ -3,12 +3,14 @@ package main
 import (
 	"log"
 	"os"
+	"strings"
 
 	"ecommerce/config"
 	"ecommerce/models"
 	"ecommerce/routes"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gorilla/sessions"
 	"github.com/joho/godotenv"
 )
 
@@ -24,19 +26,59 @@ func main() {
 	// Run migrations
 	models.Migrate()
 
-	// Setup Gin
-	if os.Getenv("GIN_MODE") == "release" {
-		gin.SetMode(gin.ReleaseMode)
+	r := gin.Default()
+
+	// Setup session store (cookie-based)
+	sessionSecret := os.Getenv("SESSION_SECRET")
+	if sessionSecret == "" {
+		log.Println("[WARN] SESSION_SECRET is not set. Using a default insecure secret - DO NOT USE IN PRODUCTION")
+		sessionSecret = "dev-insecure-secret-change-me"
+	}
+	store := sessions.NewCookieStore([]byte(sessionSecret))
+
+	appEnv := strings.ToLower(os.Getenv("APP_ENV"))
+	isProd := appEnv == "prod" || appEnv == "production"
+
+	// Session cookie name
+	sessionName := os.Getenv("SESSION_NAME")
+	if sessionName == "" {
+		sessionName = "ecommerce_session"
 	}
 
-	r := gin.Default()
+	// Configure cookie options
+	store.Options = &sessions.Options{
+		Path:     "/",
+		MaxAge:   86400 * 7, // 7 days
+		HttpOnly: true,
+		Secure:   isProd, // true in production (HTTPS)
+		SameSite: 2,      // Lax
+	}
+
+	// Middleware to set session in context
+	r.Use(func(c *gin.Context) {
+		session, _ := store.Get(c.Request, sessionName)
+		c.Set("session", session)
+		c.Next()
+	})
+
+	// HTTPS enforcement (redirect to HTTPS in production)
+	// In production, uncomment the following:
+	// r.Use(func(c *gin.Context) {
+	//     if c.Request.Header.Get("X-Forwarded-Proto") != "https" {
+	//         c.Redirect(301, "https://"+c.Request.Host+c.Request.RequestURI)
+	//         c.Abort()
+	//         return
+	//     }
+	//     c.Next()
+	// })
 
 	// Set template functions before loading templates
 	r.SetFuncMap(routes.GetTemplateFunctions())
 
 	// Load HTML templates
 	log.Println("Loading HTML templates...")
-	r.LoadHTMLGlob("templates/**/*")
+	r.LoadHTMLGlob("templates/**/*.html")
+
 	log.Println("Templates loaded successfully")
 
 	// Setup routes
@@ -49,7 +91,7 @@ func main() {
 	// Start server
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "5000"
+		port = "9000"
 	}
 
 	log.Printf("Server starting on port %s", port)

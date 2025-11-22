@@ -1,0 +1,145 @@
+{{define "admin-content"}}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold">{{if .category.ID}}Chỉnh sửa{{else}}Thêm mới{{end}} danh mục</h2>
+</div>
+
+<div class="bg-white rounded-lg shadow p-6">
+    <form id="categoryForm" method="POST" action="{{if .category.ID}}/admin/categories/{{.category.ID}}{{else}}/admin/categories{{end}}">
+        {{if .category.ID}}
+        <input type="hidden" name="_method" value="PUT">
+        {{end}}
+        
+        <div class="mb-4">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="name">
+                Tên danh mục <span class="text-red-500">*</span>
+            </label>
+            <input type="text" id="name" name="name" value="{{.category.Name}}" required
+                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="slug">
+                Đường dẫn (URL)
+            </label>
+            <input type="text" id="slug" name="slug" value="{{.category.Slug}}"
+                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            <p class="text-xs text-gray-500 mt-1">Để trống để tự động tạo từ tên danh mục</p>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="parent_id">
+                Danh mục cha
+            </label>
+            <select id="parent_id" name="parent_id"
+                    class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                <option value="">Không có</option>
+                {{range .categories}}
+                    {{if ne .ID $.category.ID}}
+                    <option value="{{.ID}}" {{if eq .ID $.category.ParentID}}selected{{end}}>{{.Name}}</option>
+                    {{end}}
+                {{end}}
+            </select>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="description">
+                Mô tả
+            </label>
+            <textarea id="description" name="description" rows="3"
+                      class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">{{.category.Description}}</textarea>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="image">
+                Hình ảnh
+            </label>
+            {{if .category.Image}}
+            <div class="mb-2">
+                <img src="{{.category.Image}}" alt="{{.category.Name}}" class="h-20 w-20 object-cover rounded">
+            </div>
+            {{end}}
+            <input type="file" id="image" name="image" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="meta_title">
+                Tiêu đề SEO
+            </label>
+            <input type="text" id="meta_title" name="meta_title" value="{{.category.MetaTitle}}"
+                   class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-700 text-sm font-bold mb-2" for="meta_description">
+                Mô tả SEO
+            </label>
+            <textarea id="meta_description" name="meta_description" rows="2"
+                      class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">{{.category.MetaDescription}}</textarea>
+        </div>
+
+        <div class="flex items-center mb-4">
+            <input type="checkbox" id="is_active" name="is_active" value="true" {{if .category.IsActive}}checked{{end}}
+                   class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+            <label for="is_active" class="ml-2 block text-sm text-gray-700">
+                Kích hoạt
+            </label>
+        </div>
+
+        <div class="flex items-center justify-end mt-6">
+            <a href="/admin/categories" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded mr-2">
+                Hủy
+            </a>
+            <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                {{if .category.ID}}Cập nhật{{else}}Tạo mới{{end}}
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+// Auto-generate slug from name
+const nameInput = document.getElementById('name');
+const slugInput = document.getElementById('slug');
+
+nameInput?.addEventListener('input', function() {
+    if (!slugInput.value) {
+        const slug = this.value
+            .toLowerCase()
+            .replace(/[^\w\s-]/g, '') // Remove special characters
+            .replace(/\s+/g, '-')     // Replace spaces with -
+            .replace(/--+/g, '-');    // Replace multiple - with single -
+        slugInput.value = slug;
+    }
+});
+
+// Form submission
+const form = document.getElementById('categoryForm');
+if (form) {
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(form);
+        
+        fetch(form.action, {
+            method: form.method,
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.redirect) {
+                window.location.href = data.redirect;
+            } else if (data.error) {
+                alert(data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Có lỗi xảy ra khi lưu danh mục');
+        });
+    });
+}
+</script>
+{{end}}

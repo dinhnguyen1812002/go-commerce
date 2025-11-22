@@ -1,51 +1,74 @@
+{{define "home/index"}}
+{{template "layouts/header" .}}
 
-{{template "layouts/base.html" .}}
-
-{{define "content"}}
-<!-- Hero Section -->
-<section class="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-    <div class="container mx-auto px-4 py-16">
-        <div class="text-center">
-            <h1 class="text-4xl md:text-6xl font-bold mb-6">Chào mừng đến với E-Commerce</h1>
-            <p class="text-xl mb-8">Khám phá hàng ngàn sản phẩm chất lượng với giá tốt nhất</p>
-            <a href="/products" class="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition duration-300">
-                Mua sắm ngay
-            </a>
+<!-- Hero Section - Minimalist Design -->
+<section class="bg-white border-b border-gray-200">
+    <div class="container mx-auto px-4 py-20 md:py-24">
+        <div class="max-w-4xl mx-auto text-center">
+            <div class="inline-block mb-6 px-4 py-2 bg-gray-100 rounded-full">
+                <span class="text-sm font-medium text-gray-700">Miễn phí vận chuyển cho đơn hàng trên 500.000đ</span>
+            </div>
+            <h1 class="text-5xl md:text-6xl font-bold mb-6 text-gray-900 leading-tight">
+                Mua Sắm Thông Minh
+                <span class="block mt-2">Sống Tốt Hơn</span>
+            </h1>
+            <p class="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
+                Khám phá hàng ngàn sản phẩm chất lượng với giá cả hợp lý
+            </p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <a href="/products" 
+                   class="bg-gray-900 text-white px-10 py-4 rounded-lg font-semibold hover:bg-gray-800 transition duration-300">
+                    Khám Phá Sản Phẩm
+                </a>
+                <a href="/categories" 
+                   class="bg-white text-gray-900 border-2 border-gray-900 px-10 py-4 rounded-lg font-semibold hover:bg-gray-50 transition duration-300">
+                    Xem Danh Mục
+                </a>
+            </div>
         </div>
     </div>
 </section>
 
 <!-- Featured Products -->
 {{if .featuredProducts}}
-<section class="py-16">
+<section class="py-16 bg-gray-50">
     <div class="container mx-auto px-4">
-        <h2 class="text-3xl font-bold text-center mb-12">Sản phẩm nổi bật</h2>
+        <div class="text-center mb-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Sản Phẩm Nổi Bật</h2>
+            <p class="text-gray-600">Những sản phẩm được yêu thích nhất</p>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {{range .featuredProducts}}
-            <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300">
-                <div class="relative">
-                    {{if .Images}}
-                        <img src="{{(index .Images 0).ImageURL}}" alt="{{.Name}}" class="w-full h-48 object-cover">
-                    {{else}}
-                        <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
-                            <i class="fas fa-image text-gray-400 text-4xl"></i>
+            <a href="/products/{{.Slug}}" class="group">
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-gray-900 transition duration-300">
+                    <div class="relative overflow-hidden">
+                        {{if .Images}}
+                        <img src="{{(index .Images 0).ImageURL}}" 
+                             alt="{{.Name}}" 
+                             class="w-full h-64 object-cover group-hover:scale-105 transition duration-500">
+                        {{else}}
+                        <div class="w-full h-64 bg-gray-100 flex items-center justify-center">
+                            <i class="fas fa-image text-gray-300 text-5xl"></i>
                         </div>
-                    {{end}}
-                    {{if .IsFeatured}}
-                        <span class="absolute top-2 left-2 bg-red-500 text-white px-2 py-1 rounded text-xs">Nổi bật</span>
-                    {{end}}
-                </div>
-                <div class="p-4">
-                    <h3 class="font-semibold text-lg mb-2 truncate">{{.Name}}</h3>
-                    <p class="text-gray-600 text-sm mb-2">{{.Category.Name}}</p>
-                    <div class="flex justify-between items-center">
-                        <span class="text-blue-600 font-bold text-lg">{{printf "%.0f" .Price}}đ</span>
-                        <button onclick="addToCart({{.ID}})" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">
-                            <i class="fas fa-cart-plus"></i>
-                        </button>
+                        {{end}}
+                        {{if .IsFeatured}}
+                        <span class="absolute top-3 left-3 bg-gray-900 text-white px-3 py-1 rounded text-xs font-semibold">
+                            NỔI BẬT
+                        </span>
+                        {{end}}
+                    </div>
+                    <div class="p-5">
+                        <p class="text-xs text-gray-500 mb-2 uppercase tracking-wide">{{.Category.Name}}</p>
+                        <h3 class="font-semibold text-lg mb-3 text-gray-900 group-hover:text-gray-700">{{.Name}}</h3>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-900 font-bold text-xl">{{printf "%.0f" .Price}}đ</span>
+                            <span class="text-sm text-gray-500">
+                                <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </a>
             {{end}}
         </div>
     </div>
@@ -54,33 +77,42 @@
 
 <!-- New Products -->
 {{if .newProducts}}
-<section class="py-16 bg-gray-100">
+<section class="py-16 bg-white">
     <div class="container mx-auto px-4">
-        <h2 class="text-3xl font-bold text-center mb-12">Sản phẩm mới</h2>
+        <div class="text-center mb-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Sản Phẩm Mới</h2>
+            <p class="text-gray-600">Cập nhật những sản phẩm mới nhất</p>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {{range .newProducts}}
-            <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300">
-                <div class="relative">
-                    {{if .Images}}
-                        <img src="{{(index .Images 0).ImageURL}}" alt="{{.Name}}" class="w-full h-48 object-cover">
-                    {{else}}
-                        <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
-                            <i class="fas fa-image text-gray-400 text-4xl"></i>
+            <a href="/products/{{.Slug}}" class="group">
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-gray-900 transition duration-300">
+                    <div class="relative overflow-hidden">
+                        {{if .Images}}
+                        <img src="{{(index .Images 0).ImageURL}}" 
+                             alt="{{.Name}}" 
+                             class="w-full h-64 object-cover group-hover:scale-105 transition duration-500">
+                        {{else}}
+                        <div class="w-full h-64 bg-gray-100 flex items-center justify-center">
+                            <i class="fas fa-image text-gray-300 text-5xl"></i>
                         </div>
-                    {{end}}
-                    <span class="absolute top-2 left-2 bg-green-500 text-white px-2 py-1 rounded text-xs">Mới</span>
-                </div>
-                <div class="p-4">
-                    <h3 class="font-semibold text-lg mb-2 truncate">{{.Name}}</h3>
-                    <p class="text-gray-600 text-sm mb-2">{{.Category.Name}}</p>
-                    <div class="flex justify-between items-center">
-                        <span class="text-blue-600 font-bold text-lg">{{printf "%.0f" .Price}}đ</span>
-                        <button onclick="addToCart({{.ID}})" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">
-                            <i class="fas fa-cart-plus"></i>
-                        </button>
+                        {{end}}
+                        <span class="absolute top-3 left-3 bg-white text-gray-900 px-3 py-1 rounded text-xs font-semibold border border-gray-900">
+                            MỚI
+                        </span>
+                    </div>
+                    <div class="p-5">
+                        <p class="text-xs text-gray-500 mb-2 uppercase tracking-wide">{{.Category.Name}}</p>
+                        <h3 class="font-semibold text-lg mb-3 text-gray-900 group-hover:text-gray-700">{{.Name}}</h3>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-900 font-bold text-xl">{{printf "%.0f" .Price}}đ</span>
+                            <span class="text-sm text-gray-500">
+                                <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </a>
             {{end}}
         </div>
     </div>
@@ -89,21 +121,26 @@
 
 <!-- Categories -->
 {{if .categories}}
-<section class="py-16">
+<section class="py-16 bg-gray-50">
     <div class="container mx-auto px-4">
-        <h2 class="text-3xl font-bold text-center mb-12">Danh mục sản phẩm</h2>
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Danh Mục Sản Phẩm</h2>
+            <p class="text-gray-600">Tìm kiếm theo danh mục yêu thích</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {{range .categories}}
-            <a href="/categories/{{.Slug}}" class="text-center group">
-                <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300">
+            <a href="/categories/{{.Slug}}" class="group">
+                <div class="bg-white rounded-lg border border-gray-200 p-6 text-center hover:border-gray-900 transition duration-300">
                     {{if .Image}}
-                        <img src="{{.Image}}" alt="{{.Name}}" class="w-16 h-16 mx-auto mb-4 object-cover rounded">
+                    <img src="{{.Image}}" 
+                         alt="{{.Name}}" 
+                         class="w-16 h-16 mx-auto mb-4 object-cover rounded-full">
                     {{else}}
-                        <div class="w-16 h-16 mx-auto mb-4 bg-blue-100 rounded-full flex items-center justify-center">
-                            <i class="fas fa-th-large text-blue-600 text-2xl"></i>
-                        </div>
+                    <div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center group-hover:bg-gray-900 transition duration-300">
+                        <i class="fas fa-th-large text-gray-400 text-2xl group-hover:text-white transition duration-300"></i>
+                    </div>
                     {{end}}
-                    <h3 class="font-semibold group-hover:text-blue-600 transition duration-300">{{.Name}}</h3>
+                    <h3 class="font-semibold text-sm text-gray-900 group-hover:text-gray-700">{{.Name}}</h3>
                 </div>
             </a>
             {{end}}
@@ -111,4 +148,42 @@
     </div>
 </section>
 {{end}}
+
+<!-- Features Section -->
+<section class="py-16 bg-white border-t border-gray-200">
+    <div class="container mx-auto px-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="text-center">
+                <div class="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-shipping-fast text-white text-xl"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">Giao Hàng Nhanh</h3>
+                <p class="text-sm text-gray-600">Miễn phí vận chuyển đơn hàng trên 500K</p>
+            </div>
+            <div class="text-center">
+                <div class="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-shield-alt text-white text-xl"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">Thanh Toán An Toàn</h3>
+                <p class="text-sm text-gray-600">Bảo mật thông tin 100%</p>
+            </div>
+            <div class="text-center">
+                <div class="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-undo text-white text-xl"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">Đổi Trả Dễ Dàng</h3>
+                <p class="text-sm text-gray-600">Đổi trả trong vòng 7 ngày</p>
+            </div>
+            <div class="text-center">
+                <div class="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-headset text-white text-xl"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 mb-2">Hỗ Trợ 24/7</h3>
+                <p class="text-sm text-gray-600">Tư vấn nhiệt tình, chuyên nghiệp</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{template "layouts/footer" .}}
 {{end}}

@@ -1,7 +1,5 @@
-
-{{template "layouts/base.html" .}}
-
-{{define "content"}}
+{{define "user/orders"}}
+{{template "layouts/header" .}}
 <div class="container mx-auto px-4 py-8">
     <div class="max-w-6xl mx-auto">
         <h1 class="text-3xl font-bold mb-8">Lịch sử đơn hàng</h1>
@@ -132,4 +130,5 @@
         </div>
     </div>
 </div>
+{{template "layouts/footer" .}}
 {{end}}

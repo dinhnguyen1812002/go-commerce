@@ -1,0 +1,19 @@
+{{define "errors/404"}}
+{{template "base" .}}
+{{end}}
+
+{{define "content"}}
+<section class="py-24">
+  <div class="container mx-auto px-4 text-center">
+    <div class="max-w-xl mx-auto">
+      <div class="text-6xl md:text-8xl font-extrabold text-gray-300">404</div>
+      <h1 class="mt-4 text-2xl md:text-3xl font-semibold text-gray-800">Không tìm thấy trang</h1>
+      <p class="mt-3 text-gray-500">{{if .message}}{{.message}}{{else}}Trang bạn yêu cầu không tồn tại hoặc đã bị di chuyển.{{end}}</p>
+      <div class="mt-8 flex items-center justify-center gap-3">
+        <a href="/" class="inline-block bg-blue-600 text-white px-5 py-2.5 rounded-lg hover:bg-blue-700">Về trang chủ</a>
+        <a href="/products" class="inline-block bg-white text-gray-700 border border-gray-300 px-5 py-2.5 rounded-lg hover:bg-gray-100">Xem sản phẩm</a>
+      </div>
+    </div>
+  </div>
+</section>
+{{end}}

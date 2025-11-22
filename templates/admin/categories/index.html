@@ -1,0 +1,102 @@
+{{define "admin-content"}}
+<div class="mb-6 flex justify-between items-center">
+    <h2 class="text-2xl font-bold">Quản lý danh mục</h2>
+    <a href="/admin/categories/new" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+        <i class="fas fa-plus mr-2"></i>Thêm danh mục
+    </a>
+</div>
+
+<!-- Categories Table -->
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tên danh mục</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mô tả</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày tạo</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {{range .categories}}
+            <tr>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="text-sm font-medium text-gray-900">{{.Name}}</div>
+                </td>
+                <td class="px-6 py-4">
+                    <div class="text-sm text-gray-500">{{.Description}}</div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{if .IsActive}}bg-green-100 text-green-800{{else}}bg-red-100 text-red-800{{end}}">
+                        {{if .IsActive}}Hoạt động{{else}}Vô hiệu hóa{{end}}
+                    </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {{.CreatedAt.Format "02/01/2006 15:04"}}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <a href="/admin/categories/{{.ID}}/edit" class="text-blue-600 hover:text-blue-900 mr-3">Sửa</a>
+                    <button onclick="deleteCategory({{.ID}})" class="text-red-600 hover:text-red-900">Xóa</button>
+                </td>
+            </tr>
+            {{else}}
+            <tr>
+                <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">
+                    Không có danh mục nào
+                </td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{{if gt .totalPages 1}}
+<div class="flex justify-center mt-6">
+    <nav class="flex space-x-2">
+        {{if gt .page 1}}
+            <a href="?page={{sub .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Trước</a>
+        {{end}}
+        
+        {{range $i := sequence 1 .totalPages}}
+            {{if eq $i $.page}}
+                <span class="px-3 py-2 bg-blue-600 text-white rounded-md">{{$i}}</span>
+            {{else}}
+                <a href="?page={{$i}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
+            {{end}}
+        {{end}}
+        
+        {{if lt .page .totalPages}}
+            <a href="?page={{add .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
+        {{end}}
+    </nav>
+</div>
+{{end}}
+
+<script>
+function deleteCategory(id) {
+    if (confirm('Bạn có chắc chắn muốn xóa danh mục này?')) {
+        fetch(`/admin/categories/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.error || 'Có lỗi xảy ra khi xóa danh mục');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Có lỗi xảy ra');
+        });
+    }
+}
+</script>
+{{end}}

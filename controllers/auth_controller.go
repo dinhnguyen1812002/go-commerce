@@ -13,14 +13,26 @@ import (
 type AuthController struct{}
 
 func (a *AuthController) LoginForm(c *gin.Context) {
-	c.HTML(http.StatusOK, "auth/login.html", gin.H{
+	if utils.IsAuthenticated(c) {
+		c.Redirect(http.StatusFound, "/")
+		return
+	}
+	u, _ := c.Get("user")
+	c.HTML(http.StatusOK, "auth/login", gin.H{
 		"title": "Đăng nhập",
+		"user":  u,
 	})
 }
 
 func (a *AuthController) RegisterForm(c *gin.Context) {
-	c.HTML(http.StatusOK, "auth/register.html", gin.H{
+	if utils.IsAuthenticated(c) {
+		c.Redirect(http.StatusFound, "/")
+		return
+	}
+	u, _ := c.Get("user")
+	c.HTML(http.StatusOK, "auth/register", gin.H{
 		"title": "Đăng ký",
+		"user":  u,
 	})
 }
 
@@ -31,7 +43,7 @@ func (a *AuthController) Login(c *gin.Context) {
 	}
 
 	if err := c.ShouldBind(&loginData); err != nil {
-		c.HTML(http.StatusBadRequest, "auth/login.html", gin.H{
+		c.HTML(http.StatusBadRequest, "auth/login", gin.H{
 			"title": "Đăng nhập",
 			"error": "Dữ liệu không hợp lệ",
 		})
@@ -42,7 +54,7 @@ func (a *AuthController) Login(c *gin.Context) {
 	result := config.DB.Where("email = ? AND is_active = ?", loginData.Email, true).First(&user)
 
 	if result.Error != nil {
-		c.HTML(http.StatusBadRequest, "auth/login.html", gin.H{
+		c.HTML(http.StatusBadRequest, "auth/login", gin.H{
 			"title": "Đăng nhập",
 			"error": "Email hoặc mật khẩu không đúng",
 		})
@@ -51,25 +63,15 @@ func (a *AuthController) Login(c *gin.Context) {
 
 	// Check password
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(loginData.Password)); err != nil {
-		c.HTML(http.StatusBadRequest, "auth/login.html", gin.H{
+		c.HTML(http.StatusBadRequest, "auth/login", gin.H{
 			"title": "Đăng nhập",
 			"error": "Email hoặc mật khẩu không đúng",
 		})
 		return
 	}
 
-	// Generate JWT token
-	token, err := utils.GenerateJWT(user.ID, user.Role)
-	if err != nil {
-		c.HTML(http.StatusInternalServerError, "auth/login.html", gin.H{
-			"title": "Đăng nhập",
-			"error": "Lỗi hệ thống",
-		})
-		return
-	}
-
-	// Set cookie
-	c.SetCookie("token", token, 86400*7, "/", "", false, true)
+	// Set user in session
+	utils.SetUser(c, user.ID, user.Role)
 
 	c.Redirect(http.StatusFound, "/")
 }
@@ -84,7 +86,7 @@ func (a *AuthController) Register(c *gin.Context) {
 	}
 
 	if err := c.ShouldBind(&registerData); err != nil {
-		c.HTML(http.StatusBadRequest, "auth/register.html", gin.H{
+		c.HTML(http.StatusBadRequest, "auth/register", gin.H{
 			"title": "Đăng ký",
 			"error": "Dữ liệu không hợp lệ",
 		})
@@ -94,7 +96,7 @@ func (a *AuthController) Register(c *gin.Context) {
 	// Check if email exists
 	var existingUser models.User
 	if config.DB.Where("email = ?", registerData.Email).First(&existingUser).Error == nil {
-		c.HTML(http.StatusBadRequest, "auth/register.html", gin.H{
+		c.HTML(http.StatusBadRequest, "auth/register", gin.H{
 			"title": "Đăng ký",
 			"error": "Email đã được sử dụng",
 		})
@@ -104,7 +106,7 @@ func (a *AuthController) Register(c *gin.Context) {
 	// Hash password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(registerData.Password), bcrypt.DefaultCost)
 	if err != nil {
-		c.HTML(http.StatusInternalServerError, "auth/register.html", gin.H{
+		c.HTML(http.StatusInternalServerError, "auth/register", gin.H{
 			"title": "Đăng ký",
 			"error": "Lỗi hệ thống",
 		})
@@ -123,17 +125,19 @@ func (a *AuthController) Register(c *gin.Context) {
 	}
 
 	if err := config.DB.Create(&user).Error; err != nil {
-		c.HTML(http.StatusInternalServerError, "auth/register.html", gin.H{
+		c.HTML(http.StatusInternalServerError, "auth/register", gin.H{
 			"title": "Đăng ký",
 			"error": "Lỗi hệ thống",
 		})
 		return
 	}
 
-	c.Redirect(http.StatusFound, "/auth/login?registered=true")
+	// Auto login after successful register
+	utils.SetUser(c, user.ID, user.Role)
+	c.Redirect(http.StatusFound, "/")
 }
 
 func (a *AuthController) Logout(c *gin.Context) {
-	c.SetCookie("token", "", -1, "/", "", false, true)
+	utils.ClearSession(c)
 	c.Redirect(http.StatusFound, "/")
 }

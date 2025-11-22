@@ -1,0 +1,136 @@
+{{define "admin-content"}}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold">{{if .product.ID}}Chỉnh sửa{{else}}Thêm mới{{end}} sản phẩm</h2>
+</div>
+
+<div class="bg-white rounded-lg shadow p-6">
+    <form id="productForm" method="POST" action="{{if .product.ID}}/admin/products/{{.product.ID}}{{else}}/admin/products{{end}}" enctype="multipart/form-data">
+        {{if .product.ID}}
+        <input type="hidden" name="_method" value="PUT">
+        {{end}}
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="name">
+                        Tên sản phẩm <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="name" name="name" value="{{.product.Name}}" required
+                           class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="price">
+                        Giá <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" id="price" name="price" value="{{.product.Price}}" min="0" step="0.01" required
+                           class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="category_id">
+                        Danh mục <span class="text-red-500">*</span>
+                    </label>
+                    <select id="category_id" name="category_id" required
+                            class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                        <option value="">Chọn danh mục</option>
+                        {{range .categories}}
+                        <option value="{{.ID}}" {{if eq .ID $.product.CategoryID}}selected{{end}}>{{.Name}}</option>
+                        {{end}}
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="description">
+                        Mô tả
+                    </label>
+                    <textarea id="description" name="description" rows="4"
+                              class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">{{.product.Description}}</textarea>
+                </div>
+            </div>
+
+            <div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">
+                        Hình ảnh
+                    </label>
+                    <div class="mt-1 flex items-center">
+                        <span class="inline-block h-40 w-40 rounded-md overflow-hidden bg-gray-100">
+                            {{if .product.Images}}
+                                <img src="{{index .product.Images 0}}" alt="{{.product.Name}}" class="h-full w-full object-cover">
+                            {{else}}
+                                <svg class="h-full w-full text-gray-300" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M24 20.993V24H0v-2.996A14.977 14.977 0 0112.004 15c4.936 0 9.12 3.335 11.996 5.993zM16.002 8.999a4 4 0 11-8 0 4 4 0 018 0z"/>
+                                </svg>
+                            {{end}}
+                        </span>
+                        <input type="file" name="images" id="images" class="ml-5" multiple>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="stock">
+                        Số lượng tồn kho
+                    </label>
+                    <input type="number" id="stock" name="stock" value="{{.product.Stock}}" min="0"
+                           class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="sku">
+                        SKU
+                    </label>
+                    <input type="text" id="sku" name="sku" value="{{.product.SKU}}"
+                           class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                </div>
+
+                <div class="flex items-center mb-4">
+                    <input type="checkbox" id="is_active" name="is_active" value="true" {{if .product.IsActive}}checked{{end}}
+                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                    <label for="is_active" class="ml-2 block text-sm text-gray-700">
+                        Kích hoạt
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end mt-6">
+            <a href="/admin/products" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded mr-2">
+                Hủy
+            </a>
+            <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                {{if .product.ID}}Cập nhật{{else}}Tạo mới{{end}}
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.getElementById('productForm').addEventListener('submit', function(e) {
+        const form = e.target;
+        const formData = new FormData(form);
+        
+        fetch(form.action, {
+            method: form.method,
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.redirect) {
+                window.location.href = data.redirect;
+            } else if (data.error) {
+                alert(data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Có lỗi xảy ra khi lưu sản phẩm');
+        });
+        
+        e.preventDefault();
+    });
+</script>
+{{end}}

@@ -119,8 +119,14 @@ func SetupRoutes(r *gin.Engine) {
 		admin.GET("/", adminController.Dashboard)
 		admin.GET("/products", adminController.ProductsIndex)
 		admin.GET("/users", adminController.UsersIndex)
-		//admin.GET("/orders", adminController.OrdersIndex)
-		//admin.GET("/orders/:id", adminController.OrderShow)
-		//admin.POST("/orders/:id/status", adminController.UpdateOrderStatus)
+		admin.GET("/categories", adminController.CategoriesIndex)
+		admin.GET("/categories/new", adminController.NewCategory)
+		admin.POST("/categories", adminController.CreateCategory)
+		admin.GET("/categories/:id/edit", adminController.EditCategory)
+		admin.PUT("/categories/:id", adminController.UpdateCategory)
+		admin.DELETE("/categories/:id", adminController.DeleteCategory)
+		admin.GET("/orders", adminController.OrdersIndex)
+		admin.GET("/orders/:id", adminController.OrderShow)
+		admin.POST("/orders/:id/status", adminController.UpdateOrderStatus)
 	}
 }

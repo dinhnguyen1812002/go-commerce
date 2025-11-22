@@ -11,6 +11,11 @@ import (
 )
 
 type HomeController struct{}
+type Book struct {
+	ID     int
+	Title  string
+	Author string
+}
 
 func (h *HomeController) Index(c *gin.Context) {
 	// Get featured products
@@ -42,12 +47,14 @@ func (h *HomeController) Index(c *gin.Context) {
 		Preload("Children").
 		Find(&categories)
 
-	c.HTML(http.StatusOK, "home/index.html", gin.H{
+	u, _ := c.Get("user")
+	c.HTML(http.StatusOK, "home/index", gin.H{
 		"title":            "Trang chủ",
 		"featuredProducts": featuredProducts,
 		"newProducts":      newProducts,
 		"bestSellers":      bestSellers,
 		"categories":       categories,
+		"user":             u,
 	})
 }
 
@@ -73,44 +80,14 @@ func (h *HomeController) Search(c *gin.Context) {
 
 	totalPages := int((total + int64(limit) - 1) / int64(limit))
 
-	c.HTML(http.StatusOK, "search/results.html", gin.H{
+	u, _ := c.Get("user")
+	c.HTML(http.StatusOK, "search/results", gin.H{
 		"title":      "Kết quả tìm kiếm",
 		"products":   products,
 		"query":      query,
 		"page":       page,
 		"totalPages": totalPages,
 		"total":      total,
+		"user":       u,
 	})
 }
-
-//func (h *HomeController) Search(c *gin.Context) {
-//	query := c.Query("q")
-//	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-//	limit := 12
-//	offset := (page - 1) * limit
-//
-//	var products []models.Product
-//	var total int64
-//
-//	db := config.DB.Where("is_active = ?", true).
-//		Preload("Images").
-//		Preload("Category")
-//
-//	if query != "" {
-//		db = db.Where("name ILIKE ? OR description ILIKE ?", "%"+query+"%", "%"+query+"%")
-//	}
-//
-//	db.Model(&models.Product{}).Count(&total)
-//	db.Offset(offset).Limit(limit).Find(&products)
-//
-//	totalPages := int((total + int64(limit) - 1) / int64(limit))
-//
-//	c.HTML(http.StatusOK, "products/search.html", gin.H{
-//		"title":      "Tìm kiếm: " + query,
-//		"products":   products,
-//		"query":      query,
-//		"page":       page,
-//		"totalPages": totalPages,
-//		"total":      total,
-//	})
-//}

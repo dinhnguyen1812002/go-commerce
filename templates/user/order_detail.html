@@ -1,5 +1,6 @@
-
-{{template "layouts/base.html" .}}
+{{define "user/order_detail"}}
+{{template "base" .}}
+{{end}}
 
 {{define "content"}}
 <div class="container mx-auto px-4 py-8">
@@ -19,17 +20,17 @@
                     </div>
                     <div class="text-right">
                         {{if eq .order.Status "pending"}}
-                            <span class="px-4 py-2 bg-yellow-100 text-yellow-800 rounded-full">Chờ xử lý</span>
+                        <span class="px-4 py-2 bg-yellow-100 text-yellow-800 rounded-full">Chờ xử lý</span>
                         {{else if eq .order.Status "confirmed"}}
-                            <span class="px-4 py-2 bg-blue-100 text-blue-800 rounded-full">Đã xác nhận</span>
+                        <span class="px-4 py-2 bg-blue-100 text-blue-800 rounded-full">Đã xác nhận</span>
                         {{else if eq .order.Status "processing"}}
-                            <span class="px-4 py-2 bg-orange-100 text-orange-800 rounded-full">Đang xử lý</span>
+                        <span class="px-4 py-2 bg-orange-100 text-orange-800 rounded-full">Đang xử lý</span>
                         {{else if eq .order.Status "shipped"}}
-                            <span class="px-4 py-2 bg-purple-100 text-purple-800 rounded-full">Đã gửi</span>
+                        <span class="px-4 py-2 bg-purple-100 text-purple-800 rounded-full">Đã gửi</span>
                         {{else if eq .order.Status "delivered"}}
-                            <span class="px-4 py-2 bg-green-100 text-green-800 rounded-full">Đã giao</span>
+                        <span class="px-4 py-2 bg-green-100 text-green-800 rounded-full">Đã giao</span>
                         {{else if eq .order.Status "cancelled"}}
-                            <span class="px-4 py-2 bg-red-100 text-red-800 rounded-full">Đã hủy</span>
+                        <span class="px-4 py-2 bg-red-100 text-red-800 rounded-full">Đã hủy</span>
                         {{end}}
                     </div>
                 </div>
@@ -48,18 +49,18 @@
                         <p><strong>Thành phố:</strong> {{.order.ShippingCity}}</p>
                     </div>
                 </div>
-                
+
                 <div>
                     <h3 class="text-lg font-semibold mb-4">Thông tin thanh toán</h3>
                     <div class="space-y-2 text-gray-700">
                         <p><strong>Phương thức:</strong> {{.order.PaymentMethod}}</p>
-                        <p><strong>Trạng thái:</strong> 
+                        <p><strong>Trạng thái:</strong>
                             {{if eq .order.PaymentStatus "pending"}}
-                                <span class="text-yellow-600">Chờ thanh toán</span>
+                            <span class="text-yellow-600">Chờ thanh toán</span>
                             {{else if eq .order.PaymentStatus "paid"}}
-                                <span class="text-green-600">Đã thanh toán</span>
+                            <span class="text-green-600">Đã thanh toán</span>
                             {{else if eq .order.PaymentStatus "failed"}}
-                                <span class="text-red-600">Thanh toán thất bại</span>
+                            <span class="text-red-600">Thanh toán thất bại</span>
                             {{end}}
                         </p>
                         {{if .order.TrackingNumber}}
@@ -89,11 +90,13 @@
                                     <div class="flex items-center space-x-3">
                                         <div class="w-12 h-12">
                                             {{if .Product.Images}}
-                                                <img src="{{(index .Product.Images 0).ImageURL}}" alt="{{.Product.Name}}" class="w-full h-full object-cover rounded">
+                                            <img src="{{(index .Product.Images 0).ImageURL}}" alt="{{.Product.Name}}"
+                                                class="w-full h-full object-cover rounded">
                                             {{else}}
-                                                <div class="w-full h-full bg-gray-200 rounded flex items-center justify-center">
-                                                    <i class="fas fa-image text-gray-400"></i>
-                                                </div>
+                                            <div
+                                                class="w-full h-full bg-gray-200 rounded flex items-center justify-center">
+                                                <i class="fas fa-image text-gray-400"></i>
+                                            </div>
                                             {{end}}
                                         </div>
                                         <div>
@@ -103,18 +106,23 @@
                                 </td>
                                 <td class="border border-gray-200 px-4 py-2 text-center">{{.Quantity}}</td>
                                 <td class="border border-gray-200 px-4 py-2 text-right">{{printf "%.0f" .Price}}đ</td>
-                                <td class="border border-gray-200 px-4 py-2 text-right">{{printf "%.0f" (mul .Price (float64 .Quantity))}}đ</td>
+                                <td class="border border-gray-200 px-4 py-2 text-right">{{printf "%.0f" (mul .Price
+                                    (float64 .Quantity))}}đ</td>
                             </tr>
                             {{end}}
                         </tbody>
                         <tfoot>
                             <tr class="bg-gray-50">
-                                <td colspan="3" class="border border-gray-200 px-4 py-2 text-right font-semibold">Phí vận chuyển:</td>
-                                <td class="border border-gray-200 px-4 py-2 text-right">{{printf "%.0f" .order.ShippingFee}}đ</td>
+                                <td colspan="3" class="border border-gray-200 px-4 py-2 text-right font-semibold">Phí
+                                    vận chuyển:</td>
+                                <td class="border border-gray-200 px-4 py-2 text-right">{{printf "%.0f"
+                                    .order.ShippingFee}}đ</td>
                             </tr>
                             <tr class="bg-gray-50">
-                                <td colspan="3" class="border border-gray-200 px-4 py-2 text-right font-bold">Tổng cộng:</td>
-                                <td class="border border-gray-200 px-4 py-2 text-right font-bold text-lg">{{printf "%.0f" .order.TotalAmount}}đ</td>
+                                <td colspan="3" class="border border-gray-200 px-4 py-2 text-right font-bold">Tổng cộng:
+                                </td>
+                                <td class="border border-gray-200 px-4 py-2 text-right font-bold text-lg">{{printf
+                                    "%.0f" .order.TotalAmount}}đ</td>
                             </tr>
                         </tfoot>
                     </table>

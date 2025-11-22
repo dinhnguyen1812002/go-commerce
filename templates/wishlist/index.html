@@ -1,55 +1,57 @@
-
-{{template "layouts/base.html" .}}
-
-{{define "content"}}
+{{define "wishlist/index"}}
+{{template "layouts/header" .}}
 <div class="container mx-auto px-4 py-8">
     <h1 class="text-3xl font-bold mb-8">Danh sách yêu thích</h1>
 
     {{if .wishlistItems}}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {{range .wishlistItems}}
-        <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300" id="wishlist-item-{{.ProductID}}">
+        <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300"
+            id="wishlist-item-{{.ProductID}}">
             <div class="relative">
                 {{if .Product.Images}}
-                    <img src="{{(index .Product.Images 0).ImageURL}}" alt="{{.Product.Name}}" class="w-full h-48 object-cover">
+                <img src="{{(index .Product.Images 0).ImageURL}}" alt="{{.Product.Name}}"
+                    class="w-full h-48 object-cover">
                 {{else}}
-                    <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
-                        <i class="fas fa-image text-gray-400 text-4xl"></i>
-                    </div>
+                <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
+                    <i class="fas fa-image text-gray-400 text-4xl"></i>
+                </div>
                 {{end}}
-                
-                <button onclick="removeFromWishlist({{.ProductID}})" class="absolute top-2 right-2 bg-red-500 text-white p-2 rounded-full hover:bg-red-600">
+
+                <!-- <button onclick="removeFromWishlist({{.ProductID}})"
+                    class="absolute top-2 right-2 bg-red-500 text-white p-2 rounded-full hover:bg-red-600">
                     <i class="fas fa-times"></i>
-                </button>
+                </button> -->
             </div>
-            
+
             <div class="p-4">
                 <h3 class="font-semibold text-lg mb-2 truncate">
                     <a href="/products/{{.Product.ID}}" class="text-gray-800 hover:text-blue-600">{{.Product.Name}}</a>
                 </h3>
-                
+
                 <p class="text-sm text-gray-600 mb-2">{{.Product.Category.Name}}</p>
-                
+
                 <div class="flex justify-between items-center mb-4">
                     {{if gt .Product.SalePrice 0}}
-                        <div class="flex items-center space-x-2">
-                            <span class="text-lg font-bold text-red-600">{{printf "%.0f" .Product.SalePrice}}đ</span>
-                            <span class="text-sm text-gray-500 line-through">{{printf "%.0f" .Product.Price}}đ</span>
-                        </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-lg font-bold text-red-600">{{printf "%.0f" .Product.SalePrice}}đ</span>
+                        <span class="text-sm text-gray-500 line-through">{{printf "%.0f" .Product.Price}}đ</span>
+                    </div>
                     {{else}}
-                        <span class="text-lg font-bold text-gray-900">{{printf "%.0f" .Product.Price}}đ</span>
+                    <span class="text-lg font-bold text-gray-900">{{printf "%.0f" .Product.Price}}đ</span>
                     {{end}}
                 </div>
-                
+
                 <div class="flex space-x-2">
                     {{if gt .Product.Stock 0}}
-                        <button onclick="addToCart({{.Product.ID}})" class="flex-1 bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
-                            <i class="fas fa-cart-plus mr-1"></i>Thêm vào giỏ
-                        </button>
+                    <!-- <button onclick="addToCart({{.Product.ID}})"
+                        class="flex-1 bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
+                        <i class="fas fa-cart-plus mr-1"></i>Thêm vào giỏ
+                    </button> -->
                     {{else}}
-                        <button disabled class="flex-1 bg-gray-400 text-white py-2 rounded cursor-not-allowed">
-                            Hết hàng
-                        </button>
+                    <button disabled class="flex-1 bg-gray-400 text-white py-2 rounded cursor-not-allowed">
+                        Hết hàng
+                    </button>
                     {{end}}
                 </div>
             </div>
@@ -69,52 +71,53 @@
 </div>
 
 <script>
-function removeFromWishlist(productId) {
-    if (confirm('Bạn có chắc muốn xóa sản phẩm này khỏi danh sách yêu thích?')) {
-        fetch(`/wishlist/${productId}`, {
-            method: 'DELETE'
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.message) {
-                document.getElementById(`wishlist-item-${productId}`).remove();
-                
-                // Check if no items left
-                const container = document.querySelector('.grid');
-                if (container && container.children.length === 0) {
-                    location.reload();
-                }
-            } else {
-                alert(data.error || 'Có lỗi xảy ra');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Có lỗi xảy ra');
-        });
-    }
-}
+    function removeFromWishlist(productId) {
+        if (confirm('Bạn có chắc muốn xóa sản phẩm này khỏi danh sách yêu thích?')) {
+            fetch(`/wishlist/${productId}`, {
+                method: 'DELETE'
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.message) {
+                        document.getElementById(`wishlist-item-${productId}`).remove();
 
-function addToCart(productId) {
-    fetch('/cart/add', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: `product_id=${productId}&quantity=1`
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.message) {
-            alert(data.message);
-        } else {
-            alert(data.error || 'Có lỗi xảy ra');
+                        // Check if no items left
+                        const container = document.querySelector('.grid');
+                        if (container && container.children.length === 0) {
+                            location.reload();
+                        }
+                    } else {
+                        alert(data.error || 'Có lỗi xảy ra');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra');
+                });
         }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('Có lỗi xảy ra');
-    });
-}
+    }
+
+    function addToCart(productId) {
+        fetch('/cart/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `product_id=${productId}&quantity=1`
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert(data.message);
+                } else {
+                    alert(data.error || 'Có lỗi xảy ra');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra');
+            });
+    }
 </script>
+{{template "layouts/footer" .}}
 {{end}}

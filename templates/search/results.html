@@ -1,14 +1,12 @@
-
-{{template "layouts/base.html" .}}
-
-{{define "content"}}
+{{define "search/results"}}
+{{template "layouts/header" .}}
 <div class="container mx-auto px-4 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-bold mb-2">Kết quả tìm kiếm</h1>
         {{if .query}}
-            <p class="text-gray-600">Tìm kiếm cho: "<strong>{{.query}}</strong>" - {{.total}} kết quả</p>
+        <p class="text-gray-600">Tìm kiếm cho: "<strong>{{.query}}</strong>" - {{.total}} kết quả</p>
         {{else}}
-            <p class="text-gray-600">{{.total}} sản phẩm</p>
+        <p class="text-gray-600">{{.total}} sản phẩm</p>
         {{end}}
     </div>
 
@@ -18,14 +16,14 @@
         <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300">
             <div class="relative">
                 {{if .Images}}
-                    <img src="{{(index .Images 0).ImageURL}}" alt="{{.Name}}" class="w-full h-48 object-cover">
+                <img src="{{(index .Images 0).ImageURL}}" alt="{{.Name}}" class="w-full h-48 object-cover">
                 {{else}}
-                    <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
-                        <i class="fas fa-image text-gray-400 text-4xl"></i>
-                    </div>
+                <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
+                    <i class="fas fa-image text-gray-400 text-4xl"></i>
+                </div>
                 {{end}}
                 {{if .IsFeatured}}
-                    <span class="absolute top-2 left-2 bg-red-500 text-white px-2 py-1 rounded text-xs">Nổi bật</span>
+                <span class="absolute top-2 left-2 bg-red-500 text-white px-2 py-1 rounded text-xs">Nổi bật</span>
                 {{end}}
             </div>
             <div class="p-4">
@@ -37,13 +35,14 @@
                 <div class="flex justify-between items-center">
                     <div>
                         {{if .SalePrice}}
-                            <span class="text-red-600 font-bold text-lg">{{printf "%.0f" .SalePrice}}đ</span>
-                            <span class="text-gray-400 line-through text-sm ml-1">{{printf "%.0f" .Price}}đ</span>
+                        <span class="text-red-600 font-bold text-lg">{{printf "%.0f" .SalePrice}}đ</span>
+                        <span class="text-gray-400 line-through text-sm ml-1">{{printf "%.0f" .Price}}đ</span>
                         {{else}}
-                            <span class="text-blue-600 font-bold text-lg">{{printf "%.0f" .Price}}đ</span>
+                        <span class="text-blue-600 font-bold text-lg">{{printf "%.0f" .Price}}đ</span>
                         {{end}}
                     </div>
-                    <button onclick="addToCart({{.ID}})" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">
+                    <button onclick="addToCart({{.ID}})"
+                        class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">
                         <i class="fas fa-cart-plus"></i>
                     </button>
                 </div>
@@ -57,19 +56,22 @@
     <div class="flex justify-center">
         <nav class="flex space-x-2">
             {{if gt .page 1}}
-                <a href="?q={{.query}}&page={{sub .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Trước</a>
+            <a href="?q={{.query}}&page={{sub .page 1}}"
+                class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Trước</a>
             {{end}}
-            
+
             {{range $i := sequence 1 .totalPages}}
-                {{if eq $i $.page}}
-                    <span class="px-3 py-2 bg-blue-600 text-white rounded-md">{{$i}}</span>
-                {{else}}
-                    <a href="?q={{$.query}}&page={{$i}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
-                {{end}}
+            {{if eq $i $.page}}
+            <span class="px-3 py-2 bg-blue-600 text-white rounded-md">{{$i}}</span>
+            {{else}}
+            <a href="?q={{$.query}}&page={{$i}}"
+                class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
             {{end}}
-            
+            {{end}}
+
             {{if lt .page .totalPages}}
-                <a href="?q={{.query}}&page={{add .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
+            <a href="?q={{.query}}&page={{add .page 1}}"
+                class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
             {{end}}
         </nav>
     </div>
@@ -85,4 +87,5 @@
     </div>
     {{end}}
 </div>
+{{template "layouts/footer" .}}
 {{end}}

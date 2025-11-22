@@ -1,8 +1,6 @@
 package middleware
 
 import (
-	"ecommerce/config"
-	"ecommerce/models"
 	"net/http"
 
 	"ecommerce/utils"
@@ -12,38 +10,28 @@ import (
 
 func AuthRequired() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		token, err := c.Cookie("token")
-		if err != nil {
+		if !utils.IsAuthenticated(c) {
 			c.Redirect(http.StatusFound, "/auth/login")
 			c.Abort()
 			return
 		}
 
-		claims, err := utils.ValidateJWT(token)
-		if err != nil {
-			c.SetCookie("token", "", -1, "/", "", false, true)
-			c.Redirect(http.StatusFound, "/auth/login")
-			c.Abort()
-			return
-		}
-
-		c.Set("userID", claims.UserID)
-		c.Set("userRole", claims.Role)
+		// Set userID and userRole in context for backward compatibility
+		userID, _ := utils.GetUserID(c)
+		userRole, _ := utils.GetUserRole(c)
+		c.Set("userID", userID)
+		c.Set("user_id", userID) // Also set with underscore for compatibility
+		c.Set("userRole", userRole)
 		c.Next()
 	}
 }
 
 func UserData() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		token, err := c.Cookie("token")
-		if err == nil {
-			claims, err := utils.ValidateJWT(token)
+		if utils.IsAuthenticated(c) {
+			user, err := utils.GetUser(c)
 			if err == nil {
-				// Get user data from database
-				var user models.User
-				if err := config.DB.First(&user, claims.UserID).Error; err == nil {
-					c.Set("user", user)
-				}
+				c.Set("user", *user)
 			}
 		}
 		c.Next()
@@ -52,7 +40,7 @@ func UserData() gin.HandlerFunc {
 
 func AdminRequired() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		role, exists := c.Get("userRole")
+		role, exists := utils.GetUserRole(c)
 		if !exists || role != "admin" {
 			c.HTML(http.StatusForbidden, "errors/403.html", gin.H{
 				"title": "Không có quyền truy cập",
@@ -66,7 +54,7 @@ func AdminRequired() gin.HandlerFunc {
 
 func StaffRequired() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		role, exists := c.Get("userRole")
+		role, exists := utils.GetUserRole(c)
 		if !exists || (role != "admin" && role != "staff") {
 			c.HTML(http.StatusForbidden, "errors/403.html", gin.H{
 				"title": "Không có quyền truy cập",

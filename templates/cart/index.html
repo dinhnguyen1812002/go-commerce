@@ -1,7 +1,5 @@
-
-{{template "layouts/base.html" .}}
-
-{{define "content"}}
+{{define "cart/index"}}
+{{template "layouts/header" .}}
 <div class="container mx-auto px-4 py-8">
     <h1 class="text-3xl font-bold mb-8">Giỏ hàng của bạn</h1>
 
@@ -136,4 +134,5 @@ function removeFromCart(itemId) {
     }
 }
 </script>
+{{template "layouts/footer" .}}
 {{end}}

@@ -1,7 +1,5 @@
-
-{{template "layouts/base.html" .}}
-
-{{define "content"}}
+{{define "categories/show"}}
+{{template "layouts/header" .}}
 <div class="container mx-auto px-4 py-8">
     <!-- Category Header -->
     <div class="bg-white rounded-lg shadow-md p-6 mb-8">
@@ -72,4 +70,5 @@
     </div>
     {{end}}
 </div>
+{{template "layouts/footer" .}}
 {{end}}
