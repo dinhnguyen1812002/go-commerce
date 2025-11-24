@@ -1,0 +1,270 @@
+{{define "orders/index"}}
+{{template "layouts/header" .}}
+<div class="container mx-auto px-4 py-10">
+    <div class="flex flex-col lg:flex-row gap-8">
+        <!-- Filters + Stats -->
+        <aside class="lg:w-1/4 space-y-6">
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-lg font-semibold mb-4">Bộ lọc</h2>
+                <form method="GET" class="space-y-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Tìm theo mã đơn / sản phẩm</label>
+                        <input type="text" name="search" value="{{if .filters}}{{.filters.search}}{{end}}"
+                            class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="VD: ORD202311120001">
+                    </div>
+
+                    <div>
+                        <label class="text-sm font-medium text-gray-600">Trạng thái đơn</label>
+                        <select name="status"
+                            class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Tất cả</option>
+                            <option value="pending" {{if eq "pending" (index .filters "status" )}}selected{{end}}>Chờ xử
+                                lý</option>
+                            <option value="confirmed" {{if eq "confirmed" (index .filters "status" )}}selected{{end}}>Đã
+                                xác nhận</option>
+                            <option value="processing" {{if eq "processing" (index .filters "status" )}}selected{{end}}>
+                                Đang xử lý</option>
+                            <option value="shipping" {{if eq "shipping" (index .filters "status" )}}selected{{end}}>Đang
+                                giao</option>
+                            <option value="completed" {{if eq "completed" (index .filters "status" )}}selected{{end}}>
+                                Hoàn thành</option>
+                            <option value="canceled" {{if eq "canceled" (index .filters "status" )}}selected{{end}}>Đã
+                                hủy</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">Từ ngày</label>
+                            <input type="date" name="start_date" value="{{if .filters}}{{.filters.start_date}}{{end}}"
+                                class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-600">Đến ngày</label>
+                            <input type="date" name="end_date" value="{{if .filters}}{{.filters.end_date}}{{end}}"
+                                class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700 transition">Áp
+                        dụng</button>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-xl shadow p-6 space-y-4">
+                <h2 class="text-lg font-semibold">Tổng quan đơn hàng</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 bg-blue-50 rounded-lg">
+                        <p class="text-sm text-gray-500">Tổng đơn</p>
+                        <p class="text-2xl font-bold text-blue-600">{{if .stats}}{{.stats.TotalOrders}}{{else}}0{{end}}
+                        </p>
+                    </div>
+                    <div class="p-4 bg-green-50 rounded-lg">
+                        <p class="text-sm text-gray-500">Hoàn thành</p>
+                        <p class="text-2xl font-bold text-green-600">{{if
+                            .stats}}{{.stats.CompletedOrders}}{{else}}0{{end}}</p>
+                    </div>
+                    <div class="p-4 bg-yellow-50 rounded-lg">
+                        <p class="text-sm text-gray-500">Chờ xử lý</p>
+                        <p class="text-2xl font-bold text-yellow-600">{{if
+                            .stats}}{{.stats.PendingOrders}}{{else}}0{{end}}</p>
+                    </div>
+                    <div class="p-4 bg-red-50 rounded-lg">
+                        <p class="text-sm text-gray-500">Đã hủy</p>
+                        <p class="text-2xl font-bold text-red-600">{{if
+                            .stats}}{{.stats.CanceledOrders}}{{else}}0{{end}}</p>
+                    </div>
+                </div>
+                {{if .stats}}
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <p class="text-sm text-gray-500">Tổng chi tiêu</p>
+                    <p class="text-xl font-semibold text-gray-900">{{printf "%.0f" .stats.TotalSpent}}đ</p>
+                </div>
+                {{end}}
+            </div>
+        </aside>
+
+        <!-- Orders list -->
+        <section class="flex-1">
+            <div class="bg-white rounded-xl shadow p-6 mb-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <h1 class="text-2xl font-bold mb-1">Đơn hàng của bạn</h1>
+                        <p class="text-gray-600">Theo dõi trạng thái từng đơn hàng và tiếp tục mua sắm.</p>
+                    </div>
+                    <a href="/products"
+                        class="inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                        <i class="fas fa-plus mr-2"></i>Tiếp tục mua sắm
+                    </a>
+                </div>
+            </div>
+
+            {{if .orders}}
+            <div class="space-y-6">
+                {{range .orders}}
+                <div class="bg-white rounded-xl shadow border border-gray-100 overflow-hidden">
+                    <div class="px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b">
+                        <div>
+                            <p class="text-sm text-gray-500">Mã đơn</p>
+                            <h3 class="text-xl font-semibold">#{{.OrderNumber}}</h3>
+                            <p class="text-gray-500 text-sm">Tạo lúc {{.CreatedAt.Format "02/01/2006 15:04"}}</p>
+                        </div>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            {{if eq .Status "pending"}}
+                            <span class="px-3 py-1 rounded-full bg-yellow-100 text-yellow-800 text-sm font-medium">Chờ
+                                xử lý</span>
+                            {{else if eq .Status "confirmed"}}
+                            <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm font-medium">Đã xác
+                                nhận</span>
+                            {{else if eq .Status "processing"}}
+                            <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-sm font-medium">Đang
+                                xử lý</span>
+                            {{else if or (eq .Status "shipping") (eq .Status "shipped")}}
+                            <span class="px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-sm font-medium">Đang
+                                giao</span>
+                            {{else if or (eq .Status "delivered") (eq .Status "completed")}}
+                            <span class="px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-medium">Đã
+                                giao</span>
+                            {{else if or (eq .Status "cancelled") (eq .Status "canceled")}}
+                            <span class="px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm font-medium">Đã
+                                hủy</span>
+                            {{end}}
+                            {{if eq .PaymentStatus "paid"}}
+                            <span class="px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">Đã
+                                thanh toán</span>
+                            {{else if eq .PaymentStatus "pending"}}
+                            <span class="px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">Chờ
+                                thanh toán</span>
+                            {{else if eq .PaymentStatus "failed"}}
+                            <span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">Thanh
+                                toán thất bại</span>
+                            {{end}}
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-500">Tổng tiền</p>
+                            <p class="text-2xl font-bold text-blue-600">{{printf "%.0f" .TotalAmount}}đ</p>
+                        </div>
+                    </div>
+
+                    <div class="px-6 py-4 space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Giao tới</p>
+                                <p class="text-gray-800">{{.ShippingFirstName}} {{.ShippingLastName}}</p>
+                                <p class="text-gray-500 text-sm">{{.ShippingAddress}}, {{.ShippingDistrict}},
+                                    {{.ShippingCity}}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Phương thức thanh toán</p>
+                                <p class="text-gray-800 capitalize">{{.PaymentMethod}}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Phí vận chuyển</p>
+                                <p class="text-gray-800">{{printf "%.0f" .ShippingFee}}đ</p>
+                            </div>
+                        </div>
+
+                        <div class="border rounded-lg divide-y">
+                            {{range .OrderItems}}
+                            <div class="flex items-center justify-between gap-4 px-4 py-3">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-14 h-14 bg-gray-100 rounded overflow-hidden">
+                                        {{if .Product.Images}}
+                                        <img src="{{(index .Product.Images 0).ImageURL}}" alt="{{.Product.Name}}"
+                                            class="w-full h-full object-cover">
+                                        {{else}}
+                                        <div class="w-full h-full flex items-center justify-center text-gray-400">
+                                            <i class="fas fa-box-open"></i>
+                                        </div>
+                                        {{end}}
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">{{.Product.Name}}</p>
+                                        <p class="text-sm text-gray-500">Số lượng: {{.Quantity}}</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm text-gray-500">Đơn giá</p>
+                                    <p class="font-semibold">{{printf "%.0f" .Price}}đ</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm text-gray-500">Thành tiền</p>
+                                    <p class="font-semibold text-gray-900">{{printf "%.0f" (mul .Price (float64
+                                        .Quantity))}}đ</p>
+                                </div>
+                            </div>
+                            {{end}}
+                        </div>
+
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                            <a href="/profile/orders/{{.ID}}"
+                                class="text-blue-600 hover:text-blue-800 font-medium flex items-center">
+                                Chi tiết đơn <i class="fas fa-arrow-right ml-2 text-sm"></i>
+                            </a>
+                            {{if or (eq .Status "pending") (eq .Status "confirmed")}}
+                            <form method="POST" action="/orders/{{.ID}}/cancel"
+                                onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn này?');">
+                                <button type="submit"
+                                    class="px-4 py-2 border border-red-200 text-red-600 rounded-lg hover:bg-red-50">
+                                    Hủy đơn hàng
+                                </button>
+                            </form>
+                            {{end}}
+                            {{if eq .Status "completed"}}
+                            <button class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                Mua lại đơn hàng
+                            </button>
+                            {{end}}
+                        </div>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+
+            {{if gt .totalPages 1}}
+            <div class="flex justify-center mt-8">
+                <nav class="flex items-center space-x-2">
+                    {{if gt .page 1}}
+                    <a href="?page={{sub .page 1}}" class="px-3 py-2 border rounded-lg hover:bg-gray-50">
+                        <i class="fas fa-chevron-left mr-1 text-sm"></i>Trước
+                    </a>
+                    {{end}}
+
+                    {{range sequence 1 .totalPages}}
+                    {{if eq . $.page}}
+                    <span class="px-3 py-2 bg-blue-600 text-white rounded-lg font-semibold">{{.}}</span>
+                    {{else}}
+                    <a href="?page={{.}}" class="px-3 py-2 border rounded-lg hover:bg-gray-50">{{.}}</a>
+                    {{end}}
+                    {{end}}
+
+                    {{if lt .page .totalPages}}
+                    <a href="?page={{add .page 1}}" class="px-3 py-2 border rounded-lg hover:bg-gray-50">
+                        Sau<i class="fas fa-chevron-right ml-1 text-sm"></i>
+                    </a>
+                    {{end}}
+                </nav>
+            </div>
+            {{end}}
+            {{else}}
+            <div class="bg-white rounded-xl shadow p-12 text-center">
+                <div
+                    class="w-20 h-20 mx-auto mb-4 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center">
+                    <i class="fas fa-box-open text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-semibold mb-2">Bạn chưa có đơn hàng nào</h3>
+                <p class="text-gray-500 mb-6">Khi có đơn hàng, bạn sẽ thấy chúng xuất hiện tại đây để theo dõi trạng
+                    thái.</p>
+                <a href="/products"
+                    class="inline-flex items-center px-5 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    Bắt đầu mua sắm <i class="fas fa-arrow-right ml-2 text-sm"></i>
+                </a>
+            </div>
+            {{end}}
+        </section>
+    </div>
+</div>
+{{template "layouts/footer" .}}
+{{end}}

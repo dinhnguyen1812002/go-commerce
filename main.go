@@ -32,7 +32,7 @@ func main() {
 	sessionSecret := os.Getenv("SESSION_SECRET")
 	if sessionSecret == "" {
 		log.Println("[WARN] SESSION_SECRET is not set. Using a default insecure secret - DO NOT USE IN PRODUCTION")
-		sessionSecret = "dev-insecure-secret-change-me"
+		sessionSecret = "24037ca6bf39c6c00023593b1342d6e25d0ab574d411fe8577a29b46ce94d9f5"
 	}
 	store := sessions.NewCookieStore([]byte(sessionSecret))
 

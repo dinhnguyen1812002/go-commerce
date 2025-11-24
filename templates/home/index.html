@@ -1,146 +1,111 @@
 {{define "home/index"}}
 {{template "layouts/header" .}}
 
-<!-- Hero Section - Minimalist Design -->
-<section class="bg-white border-b border-gray-200">
-    <div class="container mx-auto px-4 py-20 md:py-24">
-        <div class="max-w-4xl mx-auto text-center">
-            <div class="inline-block mb-6 px-4 py-2 bg-gray-100 rounded-full">
-                <span class="text-sm font-medium text-gray-700">Miễn phí vận chuyển cho đơn hàng trên 500.000đ</span>
-            </div>
-            <h1 class="text-5xl md:text-6xl font-bold mb-6 text-gray-900 leading-tight">
-                Mua Sắm Thông Minh
-                <span class="block mt-2">Sống Tốt Hơn</span>
-            </h1>
-            <p class="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
-                Khám phá hàng ngàn sản phẩm chất lượng với giá cả hợp lý
-            </p>
-            <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                <a href="/products" 
-                   class="bg-gray-900 text-white px-10 py-4 rounded-lg font-semibold hover:bg-gray-800 transition duration-300">
-                    Khám Phá Sản Phẩm
-                </a>
-                <a href="/categories" 
-                   class="bg-white text-gray-900 border-2 border-gray-900 px-10 py-4 rounded-lg font-semibold hover:bg-gray-50 transition duration-300">
-                    Xem Danh Mục
-                </a>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Featured Products -->
-{{if .featuredProducts}}
-<section class="py-16 bg-gray-50">
-    <div class="container mx-auto px-4">
-        <div class="text-center mb-12">
-            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Sản Phẩm Nổi Bật</h2>
-            <p class="text-gray-600">Những sản phẩm được yêu thích nhất</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {{range .featuredProducts}}
-            <a href="/products/{{.Slug}}" class="group">
-                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-gray-900 transition duration-300">
-                    <div class="relative overflow-hidden">
-                        {{if .Images}}
-                        <img src="{{(index .Images 0).ImageURL}}" 
-                             alt="{{.Name}}" 
-                             class="w-full h-64 object-cover group-hover:scale-105 transition duration-500">
-                        {{else}}
-                        <div class="w-full h-64 bg-gray-100 flex items-center justify-center">
-                            <i class="fas fa-image text-gray-300 text-5xl"></i>
-                        </div>
-                        {{end}}
-                        {{if .IsFeatured}}
-                        <span class="absolute top-3 left-3 bg-gray-900 text-white px-3 py-1 rounded text-xs font-semibold">
-                            NỔI BẬT
-                        </span>
-                        {{end}}
+<!-- Hero -->
+<section class="relative overflow-hidden bg-slate-950 text-white">
+    <div class="absolute inset-0 opacity-60 bg-[radial-gradient(circle_at_top,_rgba(99,102,241,0.4),_transparent_55%)]"></div>
+    <div class="container mx-auto px-4 py-24 lg:py-32 relative z-10">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+            <div>
+                <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full border border-white/30 text-sm mb-6">
+                    <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Bộ sưu tập mới vừa ra mắt
+                </div>
+                <h1 class="text-4xl md:text-6xl font-bold leading-tight mb-6">
+                    Trải nghiệm mua sắm
+                    <span class="text-indigo-300 block">chuẩn lifestyle hiện đại</span>
+                </h1>
+                <p class="text-lg text-white/70 mb-10 max-w-xl">
+                    Chọn lựa hơn 5.000+ sản phẩm được tuyển chọn kỹ lưỡng, cập nhật theo xu hướng thiết kế toàn cầu,
+                    giao hàng trong 24h tại các thành phố lớn.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <a href="/products"
+                        class="inline-flex items-center justify-center px-8 py-4 rounded-full bg-white text-slate-900 font-semibold hover:translate-y-0.5 transition">
+                        Khám phá ngay
+                        <i class="fas fa-arrow-right ml-3 text-sm"></i>
+                    </a>
+                    <a href="/categories"
+                        class="inline-flex items-center justify-center px-8 py-4 rounded-full border border-white/40 hover:bg-white/10 transition">
+                        Xem danh mục
+                    </a>
+                </div>
+                <div class="mt-10 grid grid-cols-3 gap-6 text-sm text-white/70">
+                    <div>
+                        <p class="text-3xl font-bold text-white">4.9/5</p>
+                        <p>Đánh giá khách hàng</p>
                     </div>
-                    <div class="p-5">
-                        <p class="text-xs text-gray-500 mb-2 uppercase tracking-wide">{{.Category.Name}}</p>
-                        <h3 class="font-semibold text-lg mb-3 text-gray-900 group-hover:text-gray-700">{{.Name}}</h3>
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-900 font-bold text-xl">{{printf "%.0f" .Price}}đ</span>
-                            <span class="text-sm text-gray-500">
-                                <i class="fas fa-arrow-right"></i>
-                            </span>
-                        </div>
+                    <div>
+                        <p class="text-3xl font-bold text-white">24h</p>
+                        <p>Giao nhanh nội thành</p>
+                    </div>
+                    <div>
+                        <p class="text-3xl font-bold text-white">30K+</p>
+                        <p>Khách hàng thân thiết</p>
                     </div>
                 </div>
-            </a>
-            {{end}}
-        </div>
-    </div>
-</section>
-{{end}}
-
-<!-- New Products -->
-{{if .newProducts}}
-<section class="py-16 bg-white">
-    <div class="container mx-auto px-4">
-        <div class="text-center mb-12">
-            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Sản Phẩm Mới</h2>
-            <p class="text-gray-600">Cập nhật những sản phẩm mới nhất</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {{range .newProducts}}
-            <a href="/products/{{.Slug}}" class="group">
-                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-gray-900 transition duration-300">
-                    <div class="relative overflow-hidden">
-                        {{if .Images}}
-                        <img src="{{(index .Images 0).ImageURL}}" 
-                             alt="{{.Name}}" 
-                             class="w-full h-64 object-cover group-hover:scale-105 transition duration-500">
-                        {{else}}
-                        <div class="w-full h-64 bg-gray-100 flex items-center justify-center">
-                            <i class="fas fa-image text-gray-300 text-5xl"></i>
-                        </div>
-                        {{end}}
-                        <span class="absolute top-3 left-3 bg-white text-gray-900 px-3 py-1 rounded text-xs font-semibold border border-gray-900">
-                            MỚI
-                        </span>
+            </div>
+            <div class="hidden lg:flex gap-6">
+                <div class="flex flex-col gap-6 w-1/2 translate-y-6">
+                    <div class="rounded-3xl overflow-hidden shadow-2xl shadow-indigo-500/30">
+                        <img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80"
+                            alt="Collection" class="h-64 w-full object-cover">
                     </div>
-                    <div class="p-5">
-                        <p class="text-xs text-gray-500 mb-2 uppercase tracking-wide">{{.Category.Name}}</p>
-                        <h3 class="font-semibold text-lg mb-3 text-gray-900 group-hover:text-gray-700">{{.Name}}</h3>
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-900 font-bold text-xl">{{printf "%.0f" .Price}}đ</span>
-                            <span class="text-sm text-gray-500">
-                                <i class="fas fa-arrow-right"></i>
-                            </span>
-                        </div>
+                    <div class="rounded-3xl overflow-hidden shadow-2xl shadow-indigo-500/30">
+                        <img src="https://images.unsplash.com/photo-1474631245212-32dc3c8310c6?auto=format&fit=crop&w=700&q=80"
+                            alt="Collection" class="h-64 w-full object-cover">
                     </div>
                 </div>
-            </a>
-            {{end}}
+                <div class="flex flex-col gap-6 w-1/2 -translate-y-6">
+                    <div class="rounded-3xl overflow-hidden shadow-2xl shadow-indigo-500/30">
+                        <img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=700&q=80"
+                            alt="Collection" class="h-72 w-full object-cover">
+                    </div>
+                    <div class="rounded-3xl bg-white/10 p-6 backdrop-blur">
+                        <p class="text-sm uppercase tracking-[0.3em] text-white/50">Member perks</p>
+                        <p class="text-2xl font-semibold mt-3">Ưu đãi độc quyền dành cho thành viên</p>
+                        <ul class="mt-6 space-y-2 text-white/80">
+                            <li><i class="fas fa-check text-emerald-400 mr-2"></i>Giảm 15% đơn đầu tiên</li>
+                            <li><i class="fas fa-check text-emerald-400 mr-2"></i>Tích điểm đổi quà</li>
+                            <li><i class="fas fa-check text-emerald-400 mr-2"></i>Ưu tiên trải nghiệm sản phẩm mới</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </section>
-{{end}}
 
 <!-- Categories -->
 {{if .categories}}
-<section class="py-16 bg-gray-50">
+<section class="py-16 bg-white">
     <div class="container mx-auto px-4">
-        <div class="text-center mb-12">
-            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Danh Mục Sản Phẩm</h2>
-            <p class="text-gray-600">Tìm kiếm theo danh mục yêu thích</p>
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+            <div>
+                <p class="uppercase text-sm tracking-[0.3em] text-slate-400">Danh mục hot</p>
+                <h2 class="text-3xl font-bold text-slate-900 mt-2">Chọn phong cách bạn yêu thích</h2>
+            </div>
+            <a href="/categories" class="inline-flex items-center gap-2 text-slate-600 hover:text-slate-900">
+                Xem tất cả danh mục
+                <i class="fas fa-arrow-right text-sm"></i>
+            </a>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {{range .categories}}
-            <a href="/categories/{{.Slug}}" class="group">
-                <div class="bg-white rounded-lg border border-gray-200 p-6 text-center hover:border-gray-900 transition duration-300">
-                    {{if .Image}}
-                    <img src="{{.Image}}" 
-                         alt="{{.Name}}" 
-                         class="w-16 h-16 mx-auto mb-4 object-cover rounded-full">
-                    {{else}}
-                    <div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center group-hover:bg-gray-900 transition duration-300">
-                        <i class="fas fa-th-large text-gray-400 text-2xl group-hover:text-white transition duration-300"></i>
+            <a href="/categories/{{.Slug}}"
+                class="group rounded-2xl border border-slate-100 bg-slate-50/40 p-5 hover:border-slate-900 hover:bg-white transition relative overflow-hidden">
+                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-br from-indigo-50 to-transparent transition"></div>
+                <div class="relative z-10">
+                    <div
+                        class="h-14 w-14 rounded-2xl bg-white shadow-lg flex items-center justify-center text-indigo-500 mb-4">
+                        {{if .Image}}
+                        <img src="{{.Image}}" alt="{{.Name}}" class="h-14 w-14 rounded-2xl object-cover">
+                        {{else}}
+                        <i class="fas fa-th-large"></i>
+                        {{end}}
                     </div>
-                    {{end}}
-                    <h3 class="font-semibold text-sm text-gray-900 group-hover:text-gray-700">{{.Name}}</h3>
+                    <p class="font-semibold text-slate-900">{{.Name}}</p>
+                    <p class="text-sm text-slate-500 mt-1">{{len .Children}} danh mục phụ</p>
                 </div>
             </a>
             {{end}}
@@ -149,38 +114,258 @@
 </section>
 {{end}}
 
-<!-- Features Section -->
-<section class="py-16 bg-white border-t border-gray-200">
+<!-- Collections highlight -->
+<section class="py-10 lg:py-16 bg-slate-50">
     <div class="container mx-auto px-4">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div class="text-center">
-                <div class="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i class="fas fa-shipping-fast text-white text-xl"></i>
+        <div class="grid lg:grid-cols-2 gap-6">
+            <div
+                class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F8E1AF] to-[#F6C8A1] p-10 text-slate-900">
+                <div class="max-w-sm">
+                    <p class="uppercase text-xs tracking-[0.3em] text-slate-700/70">Summer 2025</p>
+                    <h3 class="text-3xl font-bold mt-3 mb-4">Everyday essentials collection</h3>
+                    <p class="text-slate-700 mb-6">Những thiết kế tối giản, chất liệu organic, phối được mọi hoàn cảnh.
+                    </p>
+                    <a href="/products?collection=essentials"
+                        class="inline-flex items-center gap-2 font-semibold">
+                        Mua ngay
+                        <i class="fas fa-arrow-right text-sm"></i>
+                    </a>
                 </div>
-                <h3 class="font-semibold text-gray-900 mb-2">Giao Hàng Nhanh</h3>
-                <p class="text-sm text-gray-600">Miễn phí vận chuyển đơn hàng trên 500K</p>
+                <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80"
+                    alt="Collection" class="absolute bottom-0 right-0 w-1/2 object-cover rounded-2xl shadow-2xl">
             </div>
-            <div class="text-center">
-                <div class="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i class="fas fa-shield-alt text-white text-xl"></i>
+            <div class="grid sm:grid-cols-2 gap-6">
+                <div class="rounded-3xl bg-white p-8 border border-slate-100">
+                    <p class="uppercase text-xs text-slate-400">Chính hãng 100%</p>
+                    <h4 class="text-xl font-semibold mt-3">Bảo hành & đổi trả</h4>
+                    <p class="text-sm text-slate-500 mt-2">Đổi trả 30 ngày cho mọi sản phẩm lỗi nhà sản xuất.</p>
                 </div>
-                <h3 class="font-semibold text-gray-900 mb-2">Thanh Toán An Toàn</h3>
-                <p class="text-sm text-gray-600">Bảo mật thông tin 100%</p>
-            </div>
-            <div class="text-center">
-                <div class="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i class="fas fa-undo text-white text-xl"></i>
+                <div class="rounded-3xl bg-white p-8 border border-slate-100">
+                    <p class="uppercase text-xs text-slate-400">Member club</p>
+                    <h4 class="text-xl font-semibold mt-3">Ưu đãi độc quyền</h4>
+                    <p class="text-sm text-slate-500 mt-2">Tặng voucher sinh nhật, flashsale dành riêng cho hội viên.</p>
                 </div>
-                <h3 class="font-semibold text-gray-900 mb-2">Đổi Trả Dễ Dàng</h3>
-                <p class="text-sm text-gray-600">Đổi trả trong vòng 7 ngày</p>
-            </div>
-            <div class="text-center">
-                <div class="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i class="fas fa-headset text-white text-xl"></i>
+                <div class="rounded-3xl bg-white p-8 border border-slate-100 sm:col-span-2">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                        <div>
+                            <p class="uppercase text-xs text-slate-400">Dịch vụ cá nhân hóa</p>
+                            <h4 class="text-2xl font-semibold mt-2">Stylist tư vấn 1:1</h4>
+                            <p class="text-sm text-slate-500 mt-2">Hỗ trợ phối đồ, gợi ý quà tặng theo profile người nhận.
+                            </p>
+                        </div>
+                        <a href="/contact"
+                            class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-slate-900 text-white">
+                            Đặt lịch ngay
+                        </a>
+                    </div>
                 </div>
-                <h3 class="font-semibold text-gray-900 mb-2">Hỗ Trợ 24/7</h3>
-                <p class="text-sm text-gray-600">Tư vấn nhiệt tình, chuyên nghiệp</p>
             </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured products -->
+{{if .featuredProducts}}
+<section class="py-16 bg-white">
+    <div class="container mx-auto px-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-10">
+            <div>
+                <p class="uppercase text-sm tracking-[0.3em] text-slate-400">Editors’ pick</p>
+                <h2 class="text-3xl font-bold text-slate-900 mt-2">Sản phẩm nổi bật tuần này</h2>
+            </div>
+            <div class="flex items-center gap-4 text-sm text-slate-500">
+                <span><i class="fas fa-leaf text-emerald-500 mr-2"></i>Certified materials</span>
+                <span><i class="fas fa-award text-amber-500 mr-2"></i>Top rating</span>
+            </div>
+        </div>
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {{range .featuredProducts}}
+            <a href="/products/{{.Slug}}"
+                class="group rounded-3xl border border-slate-100 bg-slate-50/40 hover:bg-white hover:-translate-y-1 transition p-4 flex flex-col">
+                <div class="relative overflow-hidden rounded-2xl bg-white">
+                    {{if .Images}}
+                    <img src="{{(index .Images 0).ImageURL}}" alt="{{.Name}}"
+                        class="h-64 w-full object-cover group-hover:scale-105 transition">
+                    {{else}}
+                    <div class="h-64 w-full flex items-center justify-center text-slate-300">
+                        <i class="fas fa-image text-4xl"></i>
+                    </div>
+                    {{end}}
+                    {{if .IsFeatured}}
+                    <span
+                        class="absolute top-4 left-4 inline-flex items-center gap-2 bg-white/90 text-xs font-semibold px-3 py-1 rounded-full">
+                        <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                        Hot trend
+                    </span>
+                    {{end}}
+                </div>
+                <div class="pt-5 flex-1 flex flex-col">
+                    <p class="text-xs uppercase tracking-[0.3em] text-slate-400 mb-2">{{.Category.Name}}</p>
+                    <h3 class="text-lg font-semibold text-slate-900 mb-2 group-hover:text-indigo-600">{{.Name}}</h3>
+                    <div class="mt-auto flex items-center justify-between">
+                        <span class="text-2xl font-semibold text-slate-900">{{printf "%.0f" .Price}}đ</span>
+                        <span class="text-sm text-slate-500 flex items-center gap-1">
+                            <i class="fas fa-star text-amber-400"></i>4.8
+                        </span>
+                    </div>
+                </div>
+            </a>
+            {{end}}
+        </div>
+    </div>
+</section>
+{{end}}
+
+<!-- Best sellers carousel -->
+{{if .bestSellers}}
+<section class="py-16 bg-slate-950 text-white">
+    <div class="container mx-auto px-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-10">
+            <div>
+                <p class="uppercase text-sm tracking-[0.3em] text-white/50">Top rated</p>
+                <h2 class="text-3xl font-bold mt-2">Best seller được săn đón</h2>
+            </div>
+            <a href="/products?sort=sale_count" class="inline-flex items-center gap-2 text-white/70 hover:text-white">
+                Xem tất cả
+                <i class="fas fa-arrow-right text-sm"></i>
+            </a>
+        </div>
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {{range .bestSellers}}
+            <div class="rounded-3xl bg-white/5 border border-white/10 p-5 backdrop-blur flex flex-col">
+                <div class="relative rounded-2xl overflow-hidden bg-black/10">
+                    {{if .Images}}
+                    <img src="{{(index .Images 0).ImageURL}}" alt="{{.Name}}"
+                        class="h-56 w-full object-cover opacity-90 group-hover:opacity-100 transition">
+                    {{else}}
+                    <div class="h-56 w-full flex items-center justify-center text-white/30">
+                        <i class="fas fa-box text-3xl"></i>
+                    </div>
+                    {{end}}
+                    <span class="absolute top-3 left-3 px-3 py-1 text-xs font-semibold bg-white/90 text-slate-900 rounded-full">
+                        Bán {{printf "%.0f" .SaleCount}}
+                    </span>
+                </div>
+                <div class="pt-5 flex-1 flex flex-col">
+                    <p class="text-xs uppercase tracking-[0.3em] text-white/50 mb-2">{{.Category.Name}}</p>
+                    <h3 class="text-lg font-semibold mb-3">{{.Name}}</h3>
+                    <div class="mt-auto flex items-center justify-between text-white">
+                        <span class="text-2xl font-semibold">{{printf "%.0f" .Price}}đ</span>
+                        <a href="/products/{{.Slug}}" class="inline-flex items-center gap-2 text-sm text-white/70">
+                            Mua ngay
+                            <i class="fas fa-arrow-right text-xs"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </div>
+</section>
+{{end}}
+
+<!-- New arrivals -->
+{{if .newProducts}}
+<section class="py-16 bg-white">
+    <div class="container mx-auto px-4">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+            <div>
+                <p class="uppercase text-sm tracking-[0.3em] text-slate-400">Just dropped</p>
+                <h2 class="text-3xl font-bold text-slate-900 mt-2">Hàng mới về</h2>
+            </div>
+            <div class="flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-slate-400">
+                <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>In
+                    stock</span>
+                <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-rose-500"></span>Limited</span>
+            </div>
+        </div>
+        <div class="grid gap-6 md:grid-cols-3 lg:grid-cols-4">
+            {{range .newProducts}}
+            <div class="rounded-2xl border border-slate-100 bg-white p-4 flex flex-col hover:-translate-y-1 transition">
+                <div class="relative rounded-xl overflow-hidden bg-slate-50">
+                    {{if .Images}}
+                    <img src="{{(index .Images 0).ImageURL}}" alt="{{.Name}}" class="h-60 w-full object-cover">
+                    {{else}}
+                    <div class="h-60 flex items-center justify-center text-slate-300">
+                        <i class="fas fa-image text-3xl"></i>
+                    </div>
+                    {{end}}
+                    <span
+                        class="absolute top-4 left-4 inline-flex items-center gap-2 bg-white px-3 py-1 rounded-full text-xs font-semibold shadow">
+                        Mới cập nhật
+                    </span>
+                </div>
+                <div class="pt-4 flex-1 flex flex-col">
+                    <p class="text-xs uppercase tracking-[0.3em] text-slate-400 mb-2">{{.Category.Name}}</p>
+                    <h3 class="text-lg font-semibold text-slate-900">{{.Name}}</h3>
+                    <div class="mt-auto flex items-center justify-between">
+                        <span class="text-xl font-semibold text-slate-900">{{printf "%.0f" .Price}}đ</span>
+                        <a href="/products/{{.Slug}}" class="text-sm text-slate-500 hover:text-slate-900">Xem chi
+                            tiết</a>
+                    </div>
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </div>
+</section>
+{{end}}
+
+<!-- Trust badges -->
+<section class="py-16 bg-slate-50 border-t border-b border-slate-100">
+    <div class="container mx-auto px-4">
+        <div class="grid gap-8 md:grid-cols-4">
+            <div>
+                <div class="w-12 h-12 rounded-full bg-white shadow flex items-center justify-center mb-4">
+                    <i class="fas fa-shipping-fast text-slate-900"></i>
+                </div>
+                <h3 class="font-semibold text-slate-900 mb-2">Giao hàng siêu tốc</h3>
+                <p class="text-sm text-slate-500">Miễn phí toàn quốc với đơn từ 1 triệu đồng.</p>
+            </div>
+            <div>
+                <div class="w-12 h-12 rounded-full bg-white shadow flex items-center justify-center mb-4">
+                    <i class="fas fa-credit-card text-slate-900"></i>
+                </div>
+                <h3 class="font-semibold text-slate-900 mb-2">Thanh toán linh hoạt</h3>
+                <p class="text-sm text-slate-500">Hỗ trợ ví điện tử, trả góp 0% với thẻ tín dụng.</p>
+            </div>
+            <div>
+                <div class="w-12 h-12 rounded-full bg-white shadow flex items-center justify-center mb-4">
+                    <i class="fas fa-sync text-slate-900"></i>
+                </div>
+                <h3 class="font-semibold text-slate-900 mb-2">Đổi trả dễ dàng</h3>
+                <p class="text-sm text-slate-500">30 ngày đổi trả, hoàn tiền trong 48h.</p>
+            </div>
+            <div>
+                <div class="w-12 h-12 rounded-full bg-white shadow flex items-center justify-center mb-4">
+                    <i class="fas fa-headset text-slate-900"></i>
+                </div>
+                <h3 class="font-semibold text-slate-900 mb-2">Trợ lý mua sắm 24/7</h3>
+                <p class="text-sm text-slate-500">Chat với stylist hoặc gọi hotline bất cứ lúc nào.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Newsletter -->
+<section class="py-20 bg-slate-900 text-white">
+    <div class="container mx-auto px-4">
+        <div class="max-w-4xl mx-auto text-center">
+            <p class="uppercase text-sm tracking-[0.3em] text-white/60">Newsletter</p>
+            <h2 class="text-4xl font-bold mt-4">Nhận cảm hứng phối đồ & flashsale mỗi tuần</h2>
+            <p class="text-white/70 mt-4">
+                Chúng tôi gửi tới bạn bản tin ngắn gọn nhất với xu hướng mới, hướng dẫn chăm sóc sản phẩm và ưu đãi độc
+                quyền chỉ dành cho subscriber.
+            </p>
+            <form class="mt-10 flex flex-col sm:flex-row gap-4">
+                <input type="email" placeholder="Email của bạn"
+                    class="flex-1 rounded-full bg-white/10 border border-white/20 px-6 py-4 placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white">
+                <button type="submit"
+                    class="inline-flex items-center justify-center px-8 py-4 rounded-full bg-white text-slate-900 font-semibold">
+                    Đăng ký ngay
+                </button>
+            </form>
+            <p class="text-xs text-white/50 mt-4">Bằng việc đăng ký bạn đồng ý với chính sách bảo mật của chúng tôi.</p>
         </div>
     </div>
 </section>

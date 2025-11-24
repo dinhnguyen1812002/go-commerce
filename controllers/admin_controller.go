@@ -5,12 +5,12 @@ import (
 	"ecommerce/models"
 	"encoding/json"
 	"fmt"
-	"time"
-
-	//"fmt"
 	"html/template"
 	"net/http"
+	"regexp"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -131,7 +131,6 @@ func (a *AdminController) ProductsIndex(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit := 20
 	offset := (page - 1) * limit
-
 	search := c.Query("search")
 	categoryID := c.Query("category")
 
@@ -210,76 +209,20 @@ func (a *AdminController) ProductsIndex(c *gin.Context) {
 	}
 }
 
-// CategoriesIndex handles GET /admin/categories
-func (a *AdminController) CategoriesIndex(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	limit := 10
-	offset := (page - 1) * limit
-
+// NewProduct handles GET /admin/products/create
+func (a *AdminController) NewProduct(c *gin.Context) {
 	var categories []models.Category
-	var total int64
-
-	db := config.DB
-
-	// Count total records
-	db.Model(&models.Category{}).Count(&total)
-
-	// Get paginated categories
-	db.Offset(offset).Limit(limit).Order("created_at DESC").Find(&categories)
-
-	totalPages := int(total) / limit
-	if int(total)%limit > 0 {
-		totalPages++
-	}
+	config.DB.Where("is_active = ?", true).Find(&categories)
 
 	u, _ := c.Get("user")
-
-	tmpl := template.New("categories").Funcs(template.FuncMap{
-		"add": func(a, b int) int { return a + b },
-		"sub": func(a, b int) int { return a - b },
-		"sequence": func(start, end int) []int {
-			return sequence(start, end)
-		},
-	})
-
-	tmpl, err := tmpl.ParseFiles(
-		"templates/admin/base.html",
-		"templates/admin/categories/index.html",
-	)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error loading template: " + err.Error()})
-		return
-	}
-
-	c.Status(http.StatusOK)
-	err = tmpl.ExecuteTemplate(c.Writer, "admin-base", gin.H{
-		"title":       "Quản lý danh mục",
-		"currentPage": "categories",
-		"categories":  categories,
-		"page":        page,
-		"totalPages":  totalPages,
-		"total":       total,
-		"user":        u,
-	})
-
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error rendering template: " + err.Error()})
-	}
-}
-
-// NewCategory handles GET /admin/categories/new
-func (a *AdminController) NewCategory(c *gin.Context) {
-	var categories []models.Category
-	config.DB.Where("parent_id IS NULL").Find(&categories)
-
-	tmpl := template.New("category_form").Funcs(template.FuncMap{
+	tmpl := template.New("product_form").Funcs(template.FuncMap{
 		"add": func(a, b int) int { return a + b },
 		"sub": func(a, b int) int { return a - b },
 	})
 
 	tmpl, err := tmpl.ParseFiles(
 		"templates/admin/base.html",
-		"templates/admin/categories/form.html",
+		"templates/admin/products/form.html",
 	)
 
 	if err != nil {
@@ -289,9 +232,10 @@ func (a *AdminController) NewCategory(c *gin.Context) {
 
 	c.Status(http.StatusOK)
 	err = tmpl.ExecuteTemplate(c.Writer, "admin-base", gin.H{
-		"title":      "Thêm danh mục mới",
-		"category":   models.Category{},
+		"title":      "Thêm sản phẩm mới",
+		"product":    models.Product{},
 		"categories": categories,
+		"user":       u,
 	})
 
 	if err != nil {
@@ -299,54 +243,22 @@ func (a *AdminController) NewCategory(c *gin.Context) {
 	}
 }
 
-// EditCategory handles GET /admin/categories/:id/edit
-func (a *AdminController) EditCategory(c *gin.Context) {
-	id := c.Param("id")
-	var category models.Category
-
-	if err := config.DB.First(&category, id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Danh mục không tồn tại"})
-		return
-	}
-
-	var categories []models.Category
-	config.DB.Where("id != ? AND (parent_id IS NULL OR parent_id = 0)", id).Find(&categories)
-
-	tmpl := template.New("category_form").Funcs(template.FuncMap{
-		"add": func(a, b int) int { return a + b },
-		"sub": func(a, b int) int { return a - b },
-	})
-
-	tmpl, err := tmpl.ParseFiles(
-		"templates/admin/base.html",
-		"templates/admin/categories/form.html",
-	)
-
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error loading template: " + err.Error()})
-		return
-	}
-
-	c.Status(http.StatusOK)
-	err = tmpl.ExecuteTemplate(c.Writer, "admin-base", gin.H{
-		"title":      "Chỉnh sửa danh mục",
-		"category":   category,
-		"categories": categories,
-	})
-
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error rendering template: " + err.Error()})
-	}
-}
-
-// CreateCategory handles POST /admin/categories
-func (a *AdminController) CreateCategory(c *gin.Context) {
+// CreateProduct handles POST /admin/products
+func (a *AdminController) CreateProduct(c *gin.Context) {
 	var input struct {
-		Name        string `form:"name" binding:"required"`
-		Slug        string `form:"slug"`
-		ParentID    uint   `form:"parent_id"`
-		Description string `form:"description"`
-		IsActive    bool   `form:"is_active"`
+		Name        string  `form:"name" binding:"required"`
+		Description string  `form:"description"`
+		Price       float64 `form:"price" binding:"required,min=0"`
+		SalePrice   float64 `form:"sale_price"`
+		SKU         string  `form:"sku"`
+		CategoryID  uint    `form:"category_id" binding:"required"`
+		Stock       int     `form:"stock"`
+		IsActive    bool    `form:"is_active"`
+		IsFeatured  bool    `form:"is_featured"`
+		Weight      float64 `form:"weight"`
+		Dimensions  string  `form:"dimensions"`
+		MetaTitle   string  `form:"meta_title"`
+		MetaDesc    string  `form:"meta_description"`
 	}
 
 	if err := c.ShouldBind(&input); err != nil {
@@ -354,61 +266,146 @@ func (a *AdminController) CreateCategory(c *gin.Context) {
 		return
 	}
 
-	// Handle file upload
-	file, err := c.FormFile("image")
-	var imagePath string
+	// Generate slug from name if not provided
+	slug := c.PostForm("slug")
+	if slug == "" {
+		slug = strings.ToLower(strings.ReplaceAll(input.Name, " ", "-"))
+		// Remove special characters
+		slug = regexp.MustCompile(`[^a-zA-Z0-9-]`).ReplaceAllString(slug, "")
+	}
 
-	if err == nil {
-		// Save the uploaded file
-		dst := "static/uploads/categories/" + file.Filename
-		if err := c.SaveUploadedFile(file, dst); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save image"})
+	// Check if SKU is unique
+	if input.SKU != "" {
+		var existingProduct models.Product
+		if err := config.DB.Where("sku = ?", input.SKU).First(&existingProduct).Error; err == nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "SKU đã tồn tại"})
 			return
 		}
-		imagePath = "/" + dst
 	}
 
-	// Create category
-	category := models.Category{
-		Name:        input.Name,
-		Slug:        input.Slug,
-		Description: input.Description,
-		Image:       imagePath,
-		IsActive:    input.IsActive,
+	// Create product
+	product := models.Product{
+		Name:             input.Name,
+		Slug:             slug,
+		Description:      input.Description,
+		Price:            input.Price,
+		SalePrice:        input.SalePrice,
+		SKU:              input.SKU,
+		Stock:            input.Stock,
+		IsActive:         input.IsActive,
+		IsFeatured:       input.IsFeatured,
+		Weight:           input.Weight,
+		Dimensions:       input.Dimensions,
+		MetaTitle:        input.MetaTitle,
+		MetaDescription:  input.MetaDesc,
+		CategoryID:       input.CategoryID,
 	}
 
-	if input.ParentID > 0 {
-		category.ParentID = &input.ParentID
-	}
-
-	if err := config.DB.Create(&category).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create category"})
+	if err := config.DB.Create(&product).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo sản phẩm"})
 		return
+	}
+
+	// Handle image uploads
+	form, err := c.MultipartForm()
+	if err == nil && form.File["images"] != nil {
+		files := form.File["images"]
+		for _, file := range files {
+			// Save the uploaded file
+			dst := "static/uploads/products/" + file.Filename
+			if err := c.SaveUploadedFile(file, dst); err != nil {
+				continue // Skip failed uploads
+			}
+
+			// Create product image record
+			productImage := models.ProductImage{
+				ProductID: product.ID,
+				ImageURL:  "/" + dst,
+				AltText:   input.Name,
+			}
+
+			// Set primary image for first image
+			if len(product.Images) == 0 {
+				productImage.IsPrimary = true
+			}
+
+			config.DB.Create(&productImage)
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"success":  true,
-		"message":  "Category created successfully",
-		"redirect": "/admin/categories",
+		"message":  "Sản phẩm đã được tạo thành công",
+		"redirect": "/admin/products",
 	})
 }
 
-// UpdateCategory handles PUT /admin/categories/:id
-func (a *AdminController) UpdateCategory(c *gin.Context) {
+// EditProduct handles GET /admin/products/:id/edit
+func (a *AdminController) EditProduct(c *gin.Context) {
 	id := c.Param("id")
-	var category models.Category
+	var product models.Product
 
-	if err := config.DB.First(&category, id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Category not found"})
+	if err := config.DB.Preload("Images").First(&product, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Sản phẩm không tồn tại"})
+		return
+	}
+
+	var categories []models.Category
+	config.DB.Where("is_active = ?", true).Find(&categories)
+
+	u, _ := c.Get("user")
+	tmpl := template.New("product_form").Funcs(template.FuncMap{
+		"add": func(a, b int) int { return a + b },
+		"sub": func(a, b int) int { return a - b },
+	})
+
+	tmpl, err := tmpl.ParseFiles(
+		"templates/admin/base.html",
+		"templates/admin/products/form.html",
+	)
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error loading template: " + err.Error()})
+		return
+	}
+
+	c.Status(http.StatusOK)
+	err = tmpl.ExecuteTemplate(c.Writer, "admin-base", gin.H{
+		"title":      "Chỉnh sửa sản phẩm",
+		"product":    product,
+		"categories": categories,
+		"user":       u,
+	})
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error rendering template: " + err.Error()})
+	}
+}
+
+// UpdateProduct handles PUT /admin/products/:id
+func (a *AdminController) UpdateProduct(c *gin.Context) {
+	id := c.Param("id")
+	var product models.Product
+
+	if err := config.DB.First(&product, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Sản phẩm không tồn tại"})
 		return
 	}
 
 	var input struct {
-		Name        string `form:"name" binding:"required"`
-		Slug        string `form:"slug"`
-		ParentID    uint   `form:"parent_id"`
-		Description string `form:"description"`
-		IsActive    bool   `form:"is_active"`
+		Name        string  `form:"name" binding:"required"`
+		Description string  `form:"description"`
+		Price       float64 `form:"price" binding:"required,min=0"`
+		SalePrice   float64 `form:"sale_price"`
+		SKU         string  `form:"sku"`
+		CategoryID  uint    `form:"category_id" binding:"required"`
+		Stock       int     `form:"stock"`
+		IsActive    bool    `form:"is_active"`
+		IsFeatured  bool    `form:"is_featured"`
+		Weight      float64 `form:"weight"`
+		Dimensions  string  `form:"dimensions"`
+		MetaTitle   string  `form:"meta_title"`
+		MetaDesc    string  `form:"meta_description"`
 	}
 
 	if err := c.ShouldBind(&input); err != nil {
@@ -416,72 +413,209 @@ func (a *AdminController) UpdateCategory(c *gin.Context) {
 		return
 	}
 
-	// Handle file upload
-	file, err := c.FormFile("image")
-	if err == nil {
-		// Save the uploaded file
-		dst := "static/uploads/categories/" + file.Filename
-		if err := c.SaveUploadedFile(file, dst); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save image"})
+	// Generate slug from name if not provided
+	slug := c.PostForm("slug")
+	if slug == "" {
+		slug = strings.ToLower(strings.ReplaceAll(input.Name, " ", "-"))
+		slug = regexp.MustCompile(`[^a-zA-Z0-9-]`).ReplaceAllString(slug, "")
+	}
+
+	// Check if SKU is unique (excluding current product)
+	if input.SKU != "" && input.SKU != product.SKU {
+		var existingProduct models.Product
+		if err := config.DB.Where("sku = ? AND id != ?", input.SKU, id).First(&existingProduct).Error; err == nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "SKU đã tồn tại"})
 			return
 		}
-		category.Image = "/" + dst
 	}
 
-	// Update category
-	category.Name = input.Name
-	category.Slug = input.Slug
-	category.Description = input.Description
-	category.IsActive = input.IsActive
+	// Update product
+	product.Name = input.Name
+	product.Slug = slug
+	product.Description = input.Description
+	product.Price = input.Price
+	product.SalePrice = input.SalePrice
+	product.SKU = input.SKU
+	product.Stock = input.Stock
+	product.IsActive = input.IsActive
 
-	if input.ParentID > 0 {
-		category.ParentID = &input.ParentID
-	} else {
-		category.ParentID = nil
-	}
+	product.IsFeatured = input.IsFeatured
+	product.Weight = input.Weight
+	product.Dimensions = input.Dimensions
+	product.MetaTitle = input.MetaTitle
+	product.MetaDescription = input.MetaDesc
+	product.CategoryID = input.CategoryID
 
-	if err := config.DB.Save(&category).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update category"})
+	if err := config.DB.Save(&product).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể cập nhật sản phẩm"})
 		return
+	}
+
+	// Handle image uploads (add new images)
+	form, err := c.MultipartForm()
+	if err == nil && form.File["images"] != nil {
+		files := form.File["images"]
+		for _, file := range files {
+			// Save the uploaded file
+			dst := "static/uploads/products/" + file.Filename
+			if err := c.SaveUploadedFile(file, dst); err != nil {
+				continue
+			}
+
+			// Create product image record
+			productImage := models.ProductImage{
+				ProductID: product.ID,
+				ImageURL:  "/" + dst,
+				AltText:   input.Name,
+			}
+
+			config.DB.Create(&productImage)
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"success":  true,
-		"message":  "Category updated successfully",
-		"redirect": "/admin/categories",
+		"message":  "Sản phẩm đã được cập nhật thành công",
+		"redirect": "/admin/products",
 	})
 }
 
-// DeleteCategory handles DELETE /admin/categories/:id
-func (a *AdminController) DeleteCategory(c *gin.Context) {
+// DeleteProduct handles DELETE /admin/products/:id
+func (a *AdminController) DeleteProduct(c *gin.Context) {
 	id := c.Param("id")
 
-	// Check if category exists
-	var category models.Category
-	if err := config.DB.First(&category, id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Category not found"})
+	// Check if product exists
+	var product models.Product
+	if err := config.DB.First(&product, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Sản phẩm không tồn tại"})
 		return
 	}
 
-	// Check if category has products
+	// Check if product has orders
 	var count int64
-	config.DB.Model(&models.Product{}).Where("category_id = ?", id).Count(&count)
+	config.DB.Model(&models.OrderItem{}).Where("product_id = ?", id).Count(&count)
 	if count > 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Cannot delete category with products"})
+		// Soft delete - mark as inactive instead of hard delete
+		product.IsActive = false
+		if err := config.DB.Save(&product).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể vô hiệu hóa sản phẩm"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"success": true,
+			"message": "Sản phẩm đã được vô hiệu hóa (do có đơn hàng liên quan)",
+		})
 		return
 	}
 
-	// Delete category
-	if err := config.DB.Delete(&category).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete category"})
+	// Hard delete if no orders
+	if err := config.DB.Delete(&product).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể xóa sản phẩm"})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"message": "Category deleted successfully",
+		"message": "Sản phẩm đã được xóa thành công",
 	})
 }
+
+// BulkUpdateProducts handles POST /admin/products/bulk-update
+func (a *AdminController) BulkUpdateProducts(c *gin.Context) {
+	action := c.PostForm("action")
+	ids := c.PostFormArray("ids[]")
+
+	if len(ids) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Không có sản phẩm nào được chọn"})
+		return
+	}
+
+	switch action {
+	case "activate":
+		config.DB.Model(&models.Product{}).Where("id IN ?", ids).Update("is_active", true)
+		c.JSON(http.StatusOK, gin.H{"success": true, "message": "Đã kích hoạt các sản phẩm đã chọn"})
+	case "deactivate":
+		config.DB.Model(&models.Product{}).Where("id IN ?", ids).Update("is_active", false)
+		c.JSON(http.StatusOK, gin.H{"success": true, "message": "Đã vô hiệu hóa các sản phẩm đã chọn"})
+	case "delete":
+		// Check if any products have orders
+		var count int64
+		config.DB.Model(&models.OrderItem{}).Where("product_id IN ?", ids).Count(&count)
+		if count > 0 {
+			// Soft delete
+			config.DB.Model(&models.Product{}).Where("id IN ?", ids).Update("is_active", false)
+			c.JSON(http.StatusOK, gin.H{"success": true, "message": "Đã vô hiệu hóa các sản phẩm (do có đơn hàng liên quan)"})
+		} else {
+			// Hard delete
+			config.DB.Where("id IN ?", ids).Delete(&models.Product{})
+			c.JSON(http.StatusOK, gin.H{"success": true, "message": "Đã xóa các sản phẩm đã chọn"})
+		}
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Hành động không hợp lệ"})
+	}
+}
+
+// ExportProducts handles GET /admin/products/export
+func (a *AdminController) ExportProducts(c *gin.Context) {
+	format := c.Query("format")
+	if format == "" {
+		format = "csv"
+	}
+
+	var products []models.Product
+	db := config.DB.Preload("Category")
+
+	// Apply filters
+	search := c.Query("search")
+	categoryID := c.Query("category")
+	status := c.Query("status")
+
+	if search != "" {
+		db = db.Where("name ILIKE ?", "%"+search+"%")
+	}
+	if categoryID != "" {
+		db = db.Where("category_id = ?", categoryID)
+	}
+	if status == "active" {
+		db = db.Where("is_active = ?", true)
+	} else if status == "inactive" {
+		db = db.Where("is_active = ?", false)
+	}
+
+	db.Find(&products)
+
+	if format == "csv" {
+		c.Header("Content-Type", "text/csv")
+		c.Header("Content-Disposition", "attachment; filename=products.csv")
+
+		// Write CSV header
+		c.Writer.WriteString("ID,Name,SKU,Category,Price,Stock,Status,Created At\n")
+
+		// Write data
+		for _, product := range products {
+			status := "Inactive"
+			if product.IsActive {
+				status = "Active"
+			}
+			categoryName := ""
+			if product.Category.Name != "" {
+				categoryName = product.Category.Name
+			}
+			c.Writer.WriteString(fmt.Sprintf("%d,%s,%s,%s,%.2f,%d,%s,%s\n",
+				product.ID,
+				product.Name,
+				product.SKU,
+				categoryName,
+				product.Price,
+				product.Stock,
+				status,
+				product.CreatedAt.Format("2006-01-02 15:04:05")))
+		}
+	} else {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Định dạng không được hỗ trợ"})
+	}
+}
+
 
 func (a *AdminController) UsersIndex(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -565,13 +699,18 @@ func (a *AdminController) UsersIndex(c *gin.Context) {
 	}
 }
 
+// OrdersIndex - Danh sách đơn hàng (chuẩn như ProductsIndex, UsersIndex)
 func (a *AdminController) OrdersIndex(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if page < 1 {
+		page = 1
+	}
 	limit := 20
 	offset := (page - 1) * limit
 
 	status := c.Query("status")
 	search := c.Query("search")
+	paymentStatus := c.Query("payment_status") // Thêm filter thanh toán
 
 	var orders []models.Order
 	var total int64
@@ -581,17 +720,23 @@ func (a *AdminController) OrdersIndex(c *gin.Context) {
 	if status != "" {
 		db = db.Where("status = ?", status)
 	}
-
+	if paymentStatus != "" {
+		db = db.Where("payment_status = ?", paymentStatus)
+	}
 	if search != "" {
-		db = db.Where("order_number ILIKE ?", "%"+search+"%")
+		term := "%" + search + "%"
+		db = db.Where("order_number ILIKE ? OR shipping_phone ILIKE ? OR shipping_name ILIKE ?", term, term, term)
 	}
 
 	db.Model(&models.Order{}).Count(&total)
 	db.Offset(offset).Limit(limit).Order("created_at DESC").Find(&orders)
 
 	totalPages := int((total + int64(limit) - 1) / int64(limit))
+	if totalPages == 0 {
+		totalPages = 1
+	}
 
-	// Status options for filter dropdown
+	// Badge & dropdown options
 	statusOptions := map[string]string{
 		"pending":    "Chờ xử lý",
 		"confirmed":  "Đã xác nhận",
@@ -601,7 +746,6 @@ func (a *AdminController) OrdersIndex(c *gin.Context) {
 		"cancelled":  "Đã hủy",
 	}
 
-	// Status badges for display
 	statusBadges := map[string]gin.H{
 		"pending":    {"label": "Chờ xử lý", "color": "bg-yellow-100 text-yellow-800"},
 		"confirmed":  {"label": "Đã xác nhận", "color": "bg-blue-100 text-blue-800"},
@@ -611,7 +755,6 @@ func (a *AdminController) OrdersIndex(c *gin.Context) {
 		"cancelled":  {"label": "Đã hủy", "color": "bg-red-100 text-red-800"},
 	}
 
-	// Payment status badges
 	paymentBadges := map[string]gin.H{
 		"pending":  {"label": "Chờ thanh toán", "color": "bg-yellow-100 text-yellow-800"},
 		"paid":     {"label": "Đã thanh toán", "color": "bg-green-100 text-green-800"},
@@ -620,7 +763,31 @@ func (a *AdminController) OrdersIndex(c *gin.Context) {
 	}
 
 	u, _ := c.Get("user")
-	c.HTML(http.StatusOK, "admin/orders/index", gin.H{
+
+	// Tạo template + FuncMap giống hệt ProductsIndex/UsersIndex
+	tmpl := template.New("orders").Funcs(template.FuncMap{
+		"add": func(a, b int) int { return a + b },
+		"sub": func(a, b int) int { return a - b },
+		"sequence": func(start, end int) []int {
+			var s []int
+			for i := start; i <= end; i++ {
+				s = append(s, i)
+			}
+			return s
+		},
+	})
+
+	tmpl, err := tmpl.ParseFiles(
+		"templates/admin/base.html",
+		"templates/admin/orders/index.html",
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Lỗi tải template: " + err.Error()})
+		return
+	}
+
+	c.Status(http.StatusOK)
+	err = tmpl.ExecuteTemplate(c.Writer, "admin-base", gin.H{
 		"title":         "Quản lý đơn hàng",
 		"currentPage":   "orders",
 		"orders":        orders,
@@ -632,12 +799,17 @@ func (a *AdminController) OrdersIndex(c *gin.Context) {
 		"statusBadges":  statusBadges,
 		"paymentBadges": paymentBadges,
 		"filters": gin.H{
-			"status": status,
-			"search": search,
+			"status":         status,
+			"search":         search,
+			"payment_status": paymentStatus,
 		},
 	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Lỗi render template: " + err.Error()})
+	}
 }
 
+// OrderShow - Chi tiết đơn hàng
 func (a *AdminController) OrderShow(c *gin.Context) {
 	id := c.Param("id")
 
@@ -649,24 +821,51 @@ func (a *AdminController) OrderShow(c *gin.Context) {
 		First(&order, id)
 
 	if result.Error != nil {
-		c.HTML(http.StatusNotFound, "errors/404.", gin.H{
-			"title": "Không tìm thấy đơn hàng",
-		})
+		// Dùng template 404 chung (nếu có)
+		c.HTML(http.StatusNotFound, "errors/404.html", gin.H{"title": "Không tìm thấy đơn hàng"})
 		return
 	}
 
 	u, _ := c.Get("user")
-	c.HTML(http.StatusOK, "admin/orders/show", gin.H{
+
+	tmpl := template.New("order_show").Funcs(template.FuncMap{
+		"formatPrice": func(amount float64) string {
+			return fmt.Sprintf("%.0f", amount)
+		},
+		"add": func(a, b int) int { return a + b },
+		"sub": func(a, b int) int { return a - b },
+	})
+
+	tmpl, err := tmpl.ParseFiles(
+		"templates/admin/base.html",
+		"templates/admin/orders/show.html",
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Lỗi tải template: " + err.Error()})
+		return
+	}
+
+	c.Status(http.StatusOK)
+	err = tmpl.ExecuteTemplate(c.Writer, "admin-base", gin.H{
 		"title":       fmt.Sprintf("Đơn hàng #%s", order.OrderNumber),
 		"currentPage": "orders",
 		"order":       order,
 		"user":        u,
 	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Lỗi render: " + err.Error()})
+	}
 }
 
+// UpdateOrderStatus - AJAX cập nhật trạng thái đơn hàng
 func (a *AdminController) UpdateOrderStatus(c *gin.Context) {
 	id := c.Param("id")
-	status := c.PostForm("status")
+	newStatus := c.PostForm("status")
+
+	if newStatus == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Thiếu trạng thái"})
+		return
+	}
 
 	var order models.Order
 	if err := config.DB.First(&order, id).Error; err != nil {
@@ -674,11 +873,25 @@ func (a *AdminController) UpdateOrderStatus(c *gin.Context) {
 		return
 	}
 
-	order.Status = status
-	if err := config.DB.Save(&order).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể cập nhật trạng thái"})
+	// Validate trạng thái hợp lệ
+	valid := map[string]bool{
+		"pending": true, "confirmed": true, "processing": true,
+		"shipped": true, "delivered": true, "cancelled": true,
+	}
+	if !valid[newStatus] {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Trạng thái không hợp lệ"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Đã cập nhật trạng thái đơn hàng"})
+	order.Status = newStatus
+	if err := config.DB.Save(&order).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Cập nhật thất bại"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "Cập nhật trạng thái thành công",
+		"status":  newStatus,
+	})
 }

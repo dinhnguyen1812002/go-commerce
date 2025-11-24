@@ -6,12 +6,69 @@
     </a>
 </div>
 
+<!-- Filters -->
+<div class="bg-white rounded-lg shadow p-6 mb-6">
+    <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+            <input type="text" name="search" value="{{.filters.search}}" placeholder="Tìm kiếm danh mục..."
+                class="w-full p-2 border border-gray-300 rounded-md">
+        </div>
+        <div>
+            <select name="status" class="w-full p-2 border border-gray-300 rounded-md">
+                <option value="">Tất cả trạng thái</option>
+                <option value="active" {{if eq "active" (index $.filters "status" )}}selected{{end}}>Hoạt động</option>
+                <option value="inactive" {{if eq "inactive" (index $.filters "status" )}}selected{{end}}>Không hoạt động
+                </option>
+            </select>
+        </div>
+        <div>
+            <button type="submit"
+                class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 w-full">Lọc</button>
+        </div>
+    </form>
+</div>
+
+<!-- Bulk Actions -->
+<div class="bg-white rounded-lg shadow p-4 mb-4">
+    <form id="bulkForm" method="POST" action="/admin/categories/bulk-update">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <label class="flex items-center">
+                    <input type="checkbox" id="selectAll"
+                        class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                    <span class="ml-2 text-sm text-gray-700">Chọn tất cả</span>
+                </label>
+                <select name="action" class="border border-gray-300 rounded-md px-3 py-1 text-sm">
+                    <option value="">Chọn hành động</option>
+                    <option value="activate">Kích hoạt</option>
+                    <option value="deactivate">Vô hiệu hóa</option>
+                    <option value="delete">Xóa</option>
+                </select>
+                <button type="submit" class="bg-blue-600 text-white px-4 py-1 rounded-md hover:bg-blue-700 text-sm">
+                    Áp dụng
+                </button>
+            </div>
+            <div>
+                <a href="/admin/categories/export?{{range $key, $value := .filters}}{{$key}}={{$value}}&{{end}}format=csv"
+                    class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 text-sm">
+                    <i class="fas fa-download mr-2"></i>Xuất CSV
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
 <!-- Categories Table -->
 <div class="bg-white rounded-lg shadow overflow-hidden">
     <table class="min-w-full divide-y divide-gray-200">
         <thead class="bg-gray-50">
             <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    <input type="checkbox" id="headerCheckbox"
+                        class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                </th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tên danh mục</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Slug</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mô tả</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày tạo</th>
@@ -22,13 +79,19 @@
             {{range .categories}}
             <tr>
                 <td class="px-6 py-4 whitespace-nowrap">
+                    <input type="checkbox" name="ids[]" value="{{.ID}}" form="bulkForm"
+                        class="row-checkbox h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
                     <div class="text-sm font-medium text-gray-900">{{.Name}}</div>
                 </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{.Slug}}</td>
                 <td class="px-6 py-4">
                     <div class="text-sm text-gray-500">{{.Description}}</div>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{if .IsActive}}bg-green-100 text-green-800{{else}}bg-red-100 text-red-800{{end}}">
+                    <span
+                        class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{if .IsActive}}bg-green-100 text-green-800{{else}}bg-red-100 text-red-800{{end}}">
                         {{if .IsActive}}Hoạt động{{else}}Vô hiệu hóa{{end}}
                     </span>
                 </td>
@@ -42,7 +105,7 @@
             </tr>
             {{else}}
             <tr>
-                <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">
+                <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">
                     Không có danh mục nào
                 </td>
             </tr>
@@ -56,47 +119,101 @@
 <div class="flex justify-center mt-6">
     <nav class="flex space-x-2">
         {{if gt .page 1}}
-            <a href="?page={{sub .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Trước</a>
+        <a href="?page={{sub .page 1}}"
+            class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Trước</a>
         {{end}}
-        
+
         {{range $i := sequence 1 .totalPages}}
-            {{if eq $i $.page}}
-                <span class="px-3 py-2 bg-blue-600 text-white rounded-md">{{$i}}</span>
-            {{else}}
-                <a href="?page={{$i}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
-            {{end}}
+        {{if eq $i $.page}}
+        <span class="px-3 py-2 bg-blue-600 text-white rounded-md">{{$i}}</span>
+        {{else}}
+        <a href="?page={{$i}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
         {{end}}
-        
+        {{end}}
+
         {{if lt .page .totalPages}}
-            <a href="?page={{add .page 1}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
+        <a href="?page={{add .page 1}}"
+            class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
         {{end}}
     </nav>
 </div>
 {{end}}
 
 <script>
-function deleteCategory(id) {
-    if (confirm('Bạn có chắc chắn muốn xóa danh mục này?')) {
-        fetch(`/admin/categories/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Content-Type': 'application/json',
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                location.reload();
-            } else {
-                alert(data.error || 'Có lỗi xảy ra khi xóa danh mục');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Có lỗi xảy ra');
-        });
+    // Select all checkboxes
+    document.getElementById('selectAll').addEventListener('change', function () {
+        const checkboxes = document.querySelectorAll('.row-checkbox');
+        checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+
+    // Update select all checkbox based on individual checkboxes
+    document.addEventListener('change', function (e) {
+        if (e.target.classList.contains('row-checkbox')) {
+            const allCheckboxes = document.querySelectorAll('.row-checkbox');
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+            document.getElementById('selectAll').checked = allCheckboxes.length === checkedBoxes.length;
+        }
+    });
+
+    // Bulk form submission
+    document.getElementById('bulkForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const selectedIds = formData.getAll('ids[]');
+
+        if (selectedIds.length === 0) {
+            alert('Vui lòng chọn ít nhất một danh mục');
+            return;
+        }
+
+        if (!formData.get('action')) {
+            alert('Vui lòng chọn hành động');
+            return;
+        }
+
+        if (confirm('Bạn có chắc muốn thực hiện hành động này?')) {
+            fetch(this.action, {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert(data.error || 'Có lỗi xảy ra');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra khi thực hiện hành động');
+                });
+        }
+    });
+
+    function deleteCategory(id) {
+        if (confirm('Bạn có chắc chắn muốn xóa danh mục này?')) {
+            fetch(`/admin/categories/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json',
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert(data.error || 'Có lỗi xảy ra khi xóa danh mục');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Có lỗi xảy ra');
+                });
+        }
     }
-}
 </script>
 {{end}}

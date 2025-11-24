@@ -1,0 +1,197 @@
+{{define "admin/orders/show"}}
+{{template "admin-base" .}}
+{{end}}
+
+{{define "admin-content"}}
+<div class="space-y-6">
+    <!-- Order summary -->
+    <div class="bg-white rounded-xl shadow p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <p class="text-sm text-gray-500">Mã đơn hàng</p>
+                <h1 class="text-3xl font-bold text-gray-900">#{{.order.OrderNumber}}</h1>
+                <p class="text-gray-500 text-sm">Tạo lúc {{.order.CreatedAt.Format "02/01/2006 15:04"}}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                {{if eq .order.Status "pending"}}
+                <span class="px-3 py-1 rounded-full bg-yellow-100 text-yellow-800 font-medium text-sm">Chờ xử lý</span>
+                {{else if eq .order.Status "confirmed"}}
+                <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-medium text-sm">Đã xác nhận</span>
+                {{else if eq .order.Status "processing"}}
+                <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 font-medium text-sm">Đang xử lý</span>
+                {{else if or (eq .order.Status "shipping") (eq .order.Status "shipped")}}
+                <span class="px-3 py-1 rounded-full bg-orange-100 text-orange-800 font-medium text-sm">Đang giao</span>
+                {{else if or (eq .order.Status "completed") (eq .order.Status "delivered")}}
+                <span class="px-3 py-1 rounded-full bg-green-100 text-green-800 font-medium text-sm">Hoàn thành</span>
+                {{else if or (eq .order.Status "cancelled") (eq .order.Status "canceled")}}
+                <span class="px-3 py-1 rounded-full bg-red-100 text-red-800 font-medium text-sm">Đã hủy</span>
+                {{end}}
+
+                {{if eq .order.PaymentStatus "paid"}}
+                <span class="px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">Đã thanh toán</span>
+                {{else if eq .order.PaymentStatus "pending"}}
+                <span class="px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">Chờ thanh toán</span>
+                {{else if eq .order.PaymentStatus "failed"}}
+                <span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">Thanh toán thất bại</span>
+                {{end}}
+            </div>
+            <div class="text-right">
+                <p class="text-sm text-gray-500">Tổng thanh toán</p>
+                <p class="text-3xl font-bold text-gray-900">{{printf "%.0f" .order.TotalAmount}}đ</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Information -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl shadow p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-semibold text-gray-900">Khách hàng</h3>
+                {{if .order.User}}
+                <span class="text-xs text-gray-400">ID #{{.order.User.ID}}</span>
+                {{end}}
+            </div>
+            <p class="font-medium text-gray-900">{{if .order.User}}{{.order.User.FirstName}} {{.order.User.LastName}}{{else}}Khách lẻ{{end}}</p>
+            <p class="text-sm text-gray-500">{{if .order.User}}{{.order.User.Email}}{{end}}</p>
+            <p class="text-sm text-gray-500">{{.order.ShippingPhone}}</p>
+        </div>
+        <div class="bg-white rounded-xl shadow p-5">
+            <h3 class="text-lg font-semibold text-gray-900 mb-3">Thông tin giao hàng</h3>
+            <p class="text-sm text-gray-700">{{.order.ShippingFirstName}} {{.order.ShippingLastName}}</p>
+            <p class="text-sm text-gray-500">{{.order.ShippingAddress}}</p>
+            <p class="text-sm text-gray-500">{{.order.ShippingWard}}, {{.order.ShippingDistrict}}, {{.order.ShippingCity}}</p>
+            {{if .order.TrackingNumber}}
+            <p class="text-sm text-gray-500 mt-2">Mã vận đơn: <span class="font-medium">{{.order.TrackingNumber}}</span></p>
+            {{end}}
+        </div>
+        <div class="bg-white rounded-xl shadow p-5">
+            <h3 class="text-lg font-semibold text-gray-900 mb-3">Thanh toán</h3>
+            <p class="text-sm text-gray-500">Phương thức: <span class="font-medium uppercase">{{.order.PaymentMethod}}</span></p>
+            <p class="text-sm text-gray-500">Trạng thái: <span class="font-medium capitalize">{{.order.PaymentStatus}}</span></p>
+            <p class="text-sm text-gray-500">Phí vận chuyển: {{printf "%.0f" .order.ShippingFee}}đ</p>
+            <p class="text-sm text-gray-500">Giảm giá: -{{printf "%.0f" .order.DiscountAmount}}đ</p>
+            {{if .order.CustomerNotes}}
+            <div class="mt-3 p-3 bg-gray-50 rounded">
+                <p class="text-xs text-gray-500 uppercase mb-1">Ghi chú KH</p>
+                <p class="text-sm text-gray-700">{{.order.CustomerNotes}}</p>
+            </div>
+            {{end}}
+        </div>
+    </div>
+
+    <!-- Items -->
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="px-6 py-4 border-b">
+            <h3 class="text-lg font-semibold text-gray-900">Sản phẩm</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sản phẩm</th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">SL</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Đơn giá</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {{range .order.OrderItems}}
+                    <tr>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-14 h-14 bg-gray-100 rounded-lg overflow-hidden">
+                                    {{if .Product.Images}}
+                                    <img src="{{(index .Product.Images 0).ImageURL}}" alt="{{.Product.Name}}" class="w-full h-full object-cover">
+                                    {{else}}
+                                    <div class="w-full h-full flex items-center justify-center text-gray-400">
+                                        <i class="fas fa-image"></i>
+                                    </div>
+                                    {{end}}
+                                </div>
+                                <div>
+                                    <p class="font-medium text-gray-900">{{.Product.Name}}</p>
+                                    <p class="text-sm text-gray-500">ID: {{.Product.ID}}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center text-gray-900 font-medium">{{.Quantity}}</td>
+                        <td class="px-6 py-4 text-right text-gray-900 font-medium">{{printf "%.0f" .Price}}đ</td>
+                        <td class="px-6 py-4 text-right text-gray-900 font-semibold">{{printf "%.0f" (mul .Price (float64 .Quantity))}}đ</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+                <tfoot class="bg-gray-50">
+                    <tr>
+                        <td colspan="3" class="px-6 py-3 text-right text-sm font-medium text-gray-600">Tạm tính</td>
+                        <td class="px-6 py-3 text-right font-semibold text-gray-900">{{printf "%.0f" .order.Subtotal}}đ</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="px-6 py-3 text-right text-sm font-medium text-gray-600">Thuế</td>
+                        <td class="px-6 py-3 text-right font-semibold text-gray-900">{{printf "%.0f" .order.TaxAmount}}đ</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="px-6 py-3 text-right text-sm font-medium text-gray-600">Phí vận chuyển</td>
+                        <td class="px-6 py-3 text-right font-semibold text-gray-900">{{printf "%.0f" .order.ShippingFee}}đ</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="px-6 py-3 text-right text-sm font-medium text-gray-600">Giảm giá</td>
+                        <td class="px-6 py-3 text-right font-semibold text-green-600">-{{printf "%.0f" .order.DiscountAmount}}đ</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="px-6 py-4 text-right text-sm font-bold text-gray-900">Tổng cộng</td>
+                        <td class="px-6 py-4 text-right text-2xl font-bold text-gray-900">{{printf "%.0f" .order.TotalAmount}}đ</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Cập nhật trạng thái</h3>
+            <form method="POST" action="/admin/orders/{{.order.ID}}/status" class="space-y-4">
+                <div>
+                    <label class="text-sm font-medium text-gray-600">Trạng thái mới</label>
+                    <select name="status" class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500">
+                        <option value="pending" {{if eq .order.Status "pending"}}selected{{end}}>Chờ xử lý</option>
+                        <option value="confirmed" {{if eq .order.Status "confirmed"}}selected{{end}}>Đã xác nhận</option>
+                        <option value="processing" {{if eq .order.Status "processing"}}selected{{end}}>Đang xử lý</option>
+                        <option value="shipping" {{if or (eq .order.Status "shipping") (eq .order.Status "shipped")}}selected{{end}}>Đang giao</option>
+                        <option value="completed" {{if or (eq .order.Status "completed") (eq .order.Status "delivered")}}selected{{end}}>Hoàn thành</option>
+                        <option value="canceled" {{if or (eq .order.Status "canceled") (eq .order.Status "cancelled")}}selected{{end}}>Đã hủy</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-600">Ghi chú nội bộ</label>
+                    <textarea name="admin_note" rows="3" class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500"
+                        placeholder="Nhập ghi chú cho đơn hàng"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 font-semibold">
+                    Cập nhật
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Hành động nhanh</h3>
+            <div class="space-y-3">
+                <button class="w-full border border-gray-300 rounded-lg px-4 py-2 text-left hover:bg-gray-50 flex items-center justify-between">
+                    <span>Gửi thông báo cho khách</span>
+                    <i class="fas fa-paper-plane text-gray-400"></i>
+                </button>
+                <button class="w-full border border-gray-300 rounded-lg px-4 py-2 text-left hover:bg-gray-50 flex items-center justify-between">
+                    <span>Tải hóa đơn PDF</span>
+                    <i class="fas fa-file-download text-gray-400"></i>
+                </button>
+                <button class="w-full border border-red-200 text-red-600 rounded-lg px-4 py-2 text-left hover:bg-red-50 flex items-center justify-between"
+                    onclick="return confirm('Bạn chắc chắn muốn hủy đơn này?')">
+                    <span>Hủy đơn hàng</span>
+                    <i class="fas fa-ban text-red-400"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}
+

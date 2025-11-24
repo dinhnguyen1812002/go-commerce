@@ -84,14 +84,19 @@ func (p *ProductController) Index(c *gin.Context) {
 }
 
 func (p *ProductController) Show(c *gin.Context) {
-	id := c.Param("id")
+	slug := c.Param("slug")
 
 	var product models.Product
-	result := config.DB.Where("id = ? AND is_active = ?", id, true).
+	// result := config.DB.Where("id = ? AND is_active = ? OR slug= ?", id, true).
+	// 	Preload("Images").
+	// 	Preload("Category").
+	// 	First(&product)
+
+	result := config.DB.Where("slug = ? AND is_active = ?", slug, true).
 		Preload("Images").
 		Preload("Category").
 		First(&product)
-
+ 
 	if result.Error != nil {
 		c.HTML(http.StatusNotFound, "errors/404", gin.H{
 			"title": "Không tìm thấy sản phẩm",
