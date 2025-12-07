@@ -115,20 +115,21 @@
                         <h3 class="text-lg font-semibold mb-3">Chọn phương thức giao hàng</h3>
                         <div class="space-y-3">
                             {{if .shippingMethods}}
-                            {{range .shippingMethods}}
+                            {{range $index, $method := .shippingMethods}}
                             <label
                                 class="flex items-center justify-between border rounded-lg px-4 py-3 cursor-pointer hover:border-blue-500">
                                 <div class="flex items-center space-x-3">
-                                    <input type="radio" name="shipping_method" value="{{.Code}}">
+                                    <input type="radio" name="shipping_method" value="{{$method.Code}}" {{if eq $index
+                                        0}}checked{{end}}>
                                     <div>
-                                        <p class="font-medium text-gray-900">{{.Name}}</p>
-                                        <p class="text-sm text-gray-500">{{.Description}}</p>
+                                        <p class="font-medium text-gray-900">{{$method.Name}}</p>
+                                        <p class="text-sm text-gray-500">{{$method.Description}}</p>
                                     </div>
                                 </div>
                                 <div class="text-right">
-                                    <p class="font-semibold text-gray-900">{{printf "%.0f" .BaseFee}}đ</p>
-                                    {{if .EstimatedDays}}
-                                    <p class="text-xs text-gray-500">~ {{.EstimatedDays}} ngày</p>
+                                    <p class="font-semibold text-gray-900">{{printf "%.0f" $method.BaseFee}}đ</p>
+                                    {{if $method.EstimatedDays}}
+                                    <p class="text-xs text-gray-500">~ {{$method.EstimatedDays}} ngày</p>
                                     {{end}}
                                 </div>
                             </label>
@@ -145,13 +146,14 @@
                         <h3 class="text-lg font-semibold mb-3">Chọn phương thức thanh toán</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {{if .paymentMethods}}
-                            {{range .paymentMethods}}
+                            {{range $index, $payment := .paymentMethods}}
                             <label
                                 class="border rounded-lg px-4 py-3 cursor-pointer hover:border-blue-500 flex items-center space-x-3">
-                                <input type="radio" name="payment_method" value="{{.Code}}">
+                                <input type="radio" name="payment_method" value="{{$payment.Code}}" {{if eq $index
+                                    0}}checked{{end}}>
                                 <div>
-                                    <p class="font-medium text-gray-900">{{.Name}}</p>
-                                    <p class="text-sm text-gray-500">{{.Description}}</p>
+                                    <p class="font-medium text-gray-900">{{$payment.Name}}</p>
+                                    <p class="text-sm text-gray-500">{{$payment.Description}}</p>
                                 </div>
                             </label>
                             {{end}}
@@ -253,11 +255,13 @@
                 <div class="border-t mt-4 pt-4 flex items-center justify-between">
                     <div>
                         <p class="text-sm text-gray-500">Tổng thanh toán</p>
-                        <p class="text-3xl font-bold text-gray-900">{{if .summary}}{{printf "%.0f"
-                            .summary.Total}}{{else}}0{{end}}đ</p>
+                        <p class="text-3xl font-bold text-gray-900 summary-total"
+                            data-value="{{if .summary}}{{.summary.Total}}{{else}}0{{end}}">
+                            {{if .summary}}{{printf "%.0f" .summary.Total}}{{else}}0{{end}}đ
+                        </p>
                     </div>
-                    <button type="button"
-                        class="px-5 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+                    <button type="button" id="submit-order-btn" onclick="console.log('Button clicked via onclick')"
+                        class="px-5 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold transition">
                         Đặt hàng
                     </button>
                 </div>
@@ -268,5 +272,7 @@
         </div>
     </div>
 </div>
+
+<script src="/static/js/checkout-simple.js"></script>
 {{template "layouts/footer" .}}
 {{end}}

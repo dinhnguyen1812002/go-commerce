@@ -110,9 +110,11 @@ func (o *OrderController) CreateOrder(c *gin.Context) {
 
 	// Calculate shipping fee
 	var shippingFee float64
+	var shippingMethodID *uint
 	if req.ShippingMethod != "" {
 		var shippingMethod models.ShippingMethod
 		if err := config.DB.Where("code = ? AND is_active = ?", req.ShippingMethod, true).First(&shippingMethod).Error; err == nil {
+			shippingMethodID = &shippingMethod.ID
 			shippingFee = shippingMethod.BaseFee
 			if shippingMethod.FreeThreshold > 0 && subtotal >= shippingMethod.FreeThreshold {
 				shippingFee = 0
@@ -157,17 +159,18 @@ func (o *OrderController) CreateOrder(c *gin.Context) {
 
 	// Create order
 	order := models.Order{
-		UserID:         userID,
-		OrderNumber:    orderNumber,
-		Status:         "pending",
-		PaymentStatus:  "pending",
-		Subtotal:       subtotal,
-		TaxAmount:      taxAmount,
-		ShippingFee:    shippingFee,
-		DiscountAmount: discountAmount,
-		TotalAmount:    totalAmount,
-		PaymentMethod:  req.PaymentMethod,
-		CustomerNotes:  req.CustomerNotes,
+		UserID:           userID,
+		OrderNumber:      orderNumber,
+		Status:           "pending",
+		PaymentStatus:    "pending",
+		Subtotal:         subtotal,
+		TaxAmount:        taxAmount,
+		ShippingFee:      shippingFee,
+		ShippingMethodID: shippingMethodID,
+		DiscountAmount:   discountAmount,
+		TotalAmount:      totalAmount,
+		PaymentMethod:    req.PaymentMethod,
+		CustomerNotes:    req.CustomerNotes,
 	}
 
 	// Set shipping address
@@ -250,10 +253,18 @@ func (o *OrderController) CreateOrder(c *gin.Context) {
 	}
 	config.DB.Create(&statusHistory)
 
-	c.JSON(http.StatusCreated, gin.H{
-		"message": "Đơn hàng đã được tạo thành công",
-		"order":   order,
-	})
+	// Check if request is JSON or form
+	contentType := c.GetHeader("Content-Type")
+	if contentType == "application/json" {
+		c.JSON(http.StatusCreated, gin.H{
+			"message":  "Đơn hàng đã được tạo thành công",
+			"order":    order,
+			"order_id": order.ID,
+		})
+	} else {
+		// Redirect to success page for form submission
+		c.Redirect(http.StatusFound, "/checkout/success?order_id="+fmt.Sprint(order.ID))
+	}
 }
 
 func (o *OrderController) GetOrder(c *gin.Context) {

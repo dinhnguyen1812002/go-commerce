@@ -4,6 +4,7 @@ import (
 	"text/template"
 
 	"ecommerce/controllers"
+	"ecommerce/controllers/api"
 	"ecommerce/middleware"
 
 	"github.com/gin-gonic/gin"
@@ -69,7 +70,7 @@ func SetupRoutes(r *gin.Engine) {
 	categoryController := &controllers.CategoryController{}
 	wishlistController := &controllers.WishlistController{}
 	userController := &controllers.UserController{}
-	addressController := &controllers.AddressController{}
+	addressController := &api.AddressController{}
 	orderController := &controllers.OrderController{}
 	orderHistoryController := &controllers.OrderHistoryController{}
 	checkoutController := &controllers.CheckoutController{}
@@ -77,10 +78,12 @@ func SetupRoutes(r *gin.Engine) {
 	voucherController := &controllers.VoucherController{}
 	shippingController := &controllers.ShippingController{}
 	notificationController := &controllers.NotificationController{}
-	inventoryController := &controllers.InventoryController{}
-	adminOrderController := &controllers.AdminOrderController{}
+	inventoryController := &api.InventoryController{}
+	adminOrderController := &api.AdminOrderController{}
+	adminShippingController := &controllers.AdminShippingController{}
 
 	// Public routes
+
 	r.GET("/", homeController.Index)
 	r.GET("/search", homeController.Search)
 
@@ -99,12 +102,14 @@ func SetupRoutes(r *gin.Engine) {
 		auth.POST("/logout", authController.Logout)
 	}
 
-	r.GET("/checkout", checkoutController.Index)
-
 	// Protected routes
 	protected := r.Group("/")
 	protected.Use(middleware.AuthRequired())
 	{
+		// Checkout routes
+		protected.GET("/checkout", checkoutController.Index)
+		protected.GET("/checkout/success", checkoutController.Success)
+
 		// Cart routes
 		protected.GET("/cart", cartController.Index)
 		protected.POST("/cart/add", cartController.Add)
@@ -246,5 +251,14 @@ func SetupRoutes(r *gin.Engine) {
 		admin.GET("/notifications/templates", notificationController.GetNotificationTemplates)
 		admin.POST("/notifications/templates", notificationController.CreateNotificationTemplate)
 		admin.POST("/notifications/bulk-send", notificationController.SendBulkNotification)
+
+		// Shipping method management routes
+		admin.GET("/shipping", adminShippingController.Index)
+		admin.GET("/shipping/new", adminShippingController.New)
+		admin.POST("/shipping", adminShippingController.Create)
+		admin.GET("/shipping/:id/edit", adminShippingController.Edit)
+		admin.PUT("/shipping/:id", adminShippingController.Update)
+		admin.DELETE("/shipping/:id", adminShippingController.Delete)
+		admin.POST("/shipping/:id/toggle", adminShippingController.ToggleActive)
 	}
 }

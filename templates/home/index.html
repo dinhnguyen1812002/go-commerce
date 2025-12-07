@@ -3,7 +3,8 @@
 
 <!-- Hero -->
 <section class="relative overflow-hidden bg-slate-950 text-white">
-    <div class="absolute inset-0 opacity-60 bg-[radial-gradient(circle_at_top,_rgba(99,102,241,0.4),_transparent_55%)]"></div>
+    <div class="absolute inset-0 opacity-60 bg-[radial-gradient(circle_at_top,_rgba(99,102,241,0.4),_transparent_55%)]">
+    </div>
     <div class="container mx-auto px-4 py-24 lg:py-32 relative z-10">
         <div class="grid lg:grid-cols-2 gap-12 items-center">
             <div>
@@ -94,7 +95,9 @@
             {{range .categories}}
             <a href="/categories/{{.Slug}}"
                 class="group rounded-2xl border border-slate-100 bg-slate-50/40 p-5 hover:border-slate-900 hover:bg-white transition relative overflow-hidden">
-                <div class="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-br from-indigo-50 to-transparent transition"></div>
+                <div
+                    class="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-br from-indigo-50 to-transparent transition">
+                </div>
                 <div class="relative z-10">
                     <div
                         class="h-14 w-14 rounded-2xl bg-white shadow-lg flex items-center justify-center text-indigo-500 mb-4">
@@ -125,8 +128,7 @@
                     <h3 class="text-3xl font-bold mt-3 mb-4">Everyday essentials collection</h3>
                     <p class="text-slate-700 mb-6">Những thiết kế tối giản, chất liệu organic, phối được mọi hoàn cảnh.
                     </p>
-                    <a href="/products?collection=essentials"
-                        class="inline-flex items-center gap-2 font-semibold">
+                    <a href="/products?collection=essentials" class="inline-flex items-center gap-2 font-semibold">
                         Mua ngay
                         <i class="fas fa-arrow-right text-sm"></i>
                     </a>
@@ -143,14 +145,16 @@
                 <div class="rounded-3xl bg-white p-8 border border-slate-100">
                     <p class="uppercase text-xs text-slate-400">Member club</p>
                     <h4 class="text-xl font-semibold mt-3">Ưu đãi độc quyền</h4>
-                    <p class="text-sm text-slate-500 mt-2">Tặng voucher sinh nhật, flashsale dành riêng cho hội viên.</p>
+                    <p class="text-sm text-slate-500 mt-2">Tặng voucher sinh nhật, flashsale dành riêng cho hội viên.
+                    </p>
                 </div>
                 <div class="rounded-3xl bg-white p-8 border border-slate-100 sm:col-span-2">
                     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                         <div>
                             <p class="uppercase text-xs text-slate-400">Dịch vụ cá nhân hóa</p>
                             <h4 class="text-2xl font-semibold mt-2">Stylist tư vấn 1:1</h4>
-                            <p class="text-sm text-slate-500 mt-2">Hỗ trợ phối đồ, gợi ý quà tặng theo profile người nhận.
+                            <p class="text-sm text-slate-500 mt-2">Hỗ trợ phối đồ, gợi ý quà tặng theo profile người
+                                nhận.
                             </p>
                         </div>
                         <a href="/contact"
@@ -242,7 +246,8 @@
                         <i class="fas fa-box text-3xl"></i>
                     </div>
                     {{end}}
-                    <span class="absolute top-3 left-3 px-3 py-1 text-xs font-semibold bg-white/90 text-slate-900 rounded-full">
+                    <span
+                        class="absolute top-3 left-3 px-3 py-1 text-xs font-semibold bg-white/90 text-slate-900 rounded-full">
                         Bán {{printf "%.0f" .SaleCount}}
                     </span>
                 </div>
@@ -276,7 +281,8 @@
             <div class="flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-slate-400">
                 <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>In
                     stock</span>
-                <span class="inline-flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-rose-500"></span>Limited</span>
+                <span class="inline-flex items-center gap-2"><span
+                        class="h-2 w-2 rounded-full bg-rose-500"></span>Limited</span>
             </div>
         </div>
         <div class="grid gap-6 md:grid-cols-3 lg:grid-cols-4">

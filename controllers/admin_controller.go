@@ -285,20 +285,20 @@ func (a *AdminController) CreateProduct(c *gin.Context) {
 
 	// Create product
 	product := models.Product{
-		Name:             input.Name,
-		Slug:             slug,
-		Description:      input.Description,
-		Price:            input.Price,
-		SalePrice:        input.SalePrice,
-		SKU:              input.SKU,
-		Stock:            input.Stock,
-		IsActive:         input.IsActive,
-		IsFeatured:       input.IsFeatured,
-		Weight:           input.Weight,
-		Dimensions:       input.Dimensions,
-		MetaTitle:        input.MetaTitle,
-		MetaDescription:  input.MetaDesc,
-		CategoryID:       input.CategoryID,
+		Name:            input.Name,
+		Slug:            slug,
+		Description:     input.Description,
+		Price:           input.Price,
+		SalePrice:       input.SalePrice,
+		SKU:             input.SKU,
+		Stock:           input.Stock,
+		IsActive:        input.IsActive,
+		IsFeatured:      input.IsFeatured,
+		Weight:          input.Weight,
+		Dimensions:      input.Dimensions,
+		MetaTitle:       input.MetaTitle,
+		MetaDescription: input.MetaDesc,
+		CategoryID:      input.CategoryID,
 	}
 
 	if err := config.DB.Create(&product).Error; err != nil {
@@ -616,7 +616,6 @@ func (a *AdminController) ExportProducts(c *gin.Context) {
 	}
 }
 
-
 func (a *AdminController) UsersIndex(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit := 20
@@ -814,15 +813,16 @@ func (a *AdminController) OrderShow(c *gin.Context) {
 	id := c.Param("id")
 
 	var order models.Order
-	result := config.DB.Preload("User").
+	err := config.DB.Preload("User").
 		Preload("OrderItems").
 		Preload("OrderItems.Product").
 		Preload("OrderItems.Product.Images").
-		First(&order, id)
+		First(&order, id).Error
 
-	if result.Error != nil {
-		// Dùng template 404 chung (nếu có)
-		c.HTML(http.StatusNotFound, "errors/404.html", gin.H{"title": "Không tìm thấy đơn hàng"})
+	if err != nil {
+		c.HTML(http.StatusNotFound, "errors/404.html", gin.H{
+			"title": "Không tìm thấy đơn hàng",
+		})
 		return
 	}
 
@@ -832,66 +832,113 @@ func (a *AdminController) OrderShow(c *gin.Context) {
 		"formatPrice": func(amount float64) string {
 			return fmt.Sprintf("%.0f", amount)
 		},
-		"add": func(a, b int) int { return a + b },
-		"sub": func(a, b int) int { return a - b },
+		"add":     func(a, b int) int { return a + b },
+		"sub":     func(a, b int) int { return a - b },
+		"mul":     func(a, b float64) float64 { return a * b },
+		"float64": func(i int) float64 { return float64(i) },
 	})
 
-	tmpl, err := tmpl.ParseFiles(
+	tmpl, err = tmpl.ParseFiles(
 		"templates/admin/base.html",
 		"templates/admin/orders/show.html",
 	)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Lỗi tải template: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	c.Status(http.StatusOK)
 	err = tmpl.ExecuteTemplate(c.Writer, "admin-base", gin.H{
-		"title":       fmt.Sprintf("Đơn hàng #%s", order.OrderNumber),
+		"title":       "Đơn hàng #" + order.OrderNumber,
 		"currentPage": "orders",
 		"order":       order,
 		"user":        u,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Lỗi render: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 	}
 }
 
-// UpdateOrderStatus - AJAX cập nhật trạng thái đơn hàng
+// UpdateOrderStatus - Cập nhật trạng thái đơn hàng
 func (a *AdminController) UpdateOrderStatus(c *gin.Context) {
 	id := c.Param("id")
 	newStatus := c.PostForm("status")
+	adminNote := c.PostForm("admin_note")
 
 	if newStatus == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Thiếu trạng thái"})
+		c.Redirect(http.StatusFound, "/admin/orders/"+id)
 		return
 	}
 
 	var order models.Order
 	if err := config.DB.First(&order, id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy đơn hàng"})
+		c.Redirect(http.StatusFound, "/admin/orders")
 		return
 	}
 
-	// Validate trạng thái hợp lệ
-	valid := map[string]bool{
-		"pending": true, "confirmed": true, "processing": true,
-		"shipped": true, "delivered": true, "cancelled": true,
+	// Validate trạng thái hợp lệ - chỉ cho phép các status chuẩn
+	validStatuses := map[string]bool{
+		"pending":    true,
+		"confirmed":  true,
+		"processing": true,
+		"shipping":   true,
+		"completed":  true,
+		"canceled":   true,
 	}
-	if !valid[newStatus] {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Trạng thái không hợp lệ"})
+
+	if !validStatuses[newStatus] {
+		c.Redirect(http.StatusFound, "/admin/orders/"+id)
 		return
 	}
 
+	// Cập nhật status
+	oldStatus := order.Status
 	order.Status = newStatus
+
+	// Cập nhật timestamps dựa trên status
+	now := time.Now()
+	switch newStatus {
+	case "confirmed":
+		if order.PaidAt == nil {
+			order.PaidAt = &now
+			order.PaymentStatus = "paid"
+		}
+	case "processing":
+		if order.PaidAt == nil {
+			order.PaidAt = &now
+			order.PaymentStatus = "paid"
+		}
+	case "shipping":
+		order.ShippedAt = &now
+	case "completed":
+		order.DeliveredAt = &now
+	case "canceled":
+		order.CanceledAt = &now
+	}
+
+	// Cập nhật admin notes nếu có
+	if adminNote != "" {
+		if order.AdminNotes != "" {
+			order.AdminNotes += "\n---\n" + adminNote
+		} else {
+			order.AdminNotes = adminNote
+		}
+	}
+
 	if err := config.DB.Save(&order).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Cập nhật thất bại"})
+		c.Redirect(http.StatusFound, "/admin/orders/"+id)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"message": "Cập nhật trạng thái thành công",
-		"status":  newStatus,
-	})
+	// Tạo order status history
+	statusHistory := models.OrderStatusHistory{
+		OrderID:    order.ID,
+		Status:     newStatus,
+		Comment:    fmt.Sprintf("Trạng thái thay đổi từ %s sang %s", oldStatus, newStatus),
+		NotifyUser: true,
+	}
+	config.DB.Create(&statusHistory)
+
+	// Redirect về trang show
+	c.Redirect(http.StatusFound, "/admin/orders/"+id)
 }

@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres-db
+    restart: always
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: go_ecommerce
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: go-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: root
+      DB_NAME: go_ecommerce
+
+      SESSION_NAME: gosession
+      SESSION_SECRET: secret
+      JWT_SECRET: jwt
+
+      UPLOAD_PATH: /app/uploads
+      MAX_UPLOAD_SIZE: 10485760
+
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PORT: 587
+      SMTP_USER: test@gmail.com
+      SMTP_PASSWORD: pass
+
+      VNPAY_TMN_CODE: tmn
+      VNPAY_HASH_SECRET: hash
+
+      APP_TIMEOUT: 30s
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  postgres-data:

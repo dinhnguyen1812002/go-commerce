@@ -25,7 +25,7 @@ type Order struct {
 	TotalAmount    float64 `gorm:"not null" json:"total_amount"`
 
 	// Shipping
-	ShippingMethodID   uint           `json:"shipping_method_id"`
+	ShippingMethodID   *uint          `json:"shipping_method_id"`
 	ShippingMethod     ShippingMethod `gorm:"foreignKey:ShippingMethodID" json:"shipping_method"`
 	ShippingFirstName  string         `gorm:"size:50" json:"shipping_first_name"`
 	ShippingLastName   string         `gorm:"size:50" json:"shipping_last_name"`
@@ -39,7 +39,7 @@ type Order struct {
 	EstimatedDelivery  *time.Time     `json:"estimated_delivery"`
 
 	// Payment
-	PaymentMethod string `gorm:"size:50" json:"payment_method"`
+	PaymentMethod  string `gorm:"size:50" json:"payment_method"`
 	TrackingNumber string `gorm:"size:100" json:"tracking_number"`
 
 	// Notes
@@ -60,7 +60,6 @@ type Order struct {
 	StatusHistory []OrderStatusHistory `json:"status_history"`
 	StockLocks    []StockLock          `json:"stock_locks"`
 }
-
 
 type OrderItem struct {
 	ID        uint    `gorm:"primarykey" json:"id"`

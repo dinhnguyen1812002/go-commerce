@@ -1,0 +1,142 @@
+{{define "admin-content"}}
+<div class="mb-6 flex justify-between items-center">
+    <h2 class="text-2xl font-bold">Quản lý phương thức vận chuyển</h2>
+    <a href="/admin/shipping/new" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+        <i class="fas fa-plus mr-2"></i>Thêm phương thức
+    </a>
+</div>
+
+{{if .shippingMethods}}
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Tên phương thức
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
+                Mã
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
+                Phí cơ bản
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Miễn phí từ
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Thời gian giao
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Trạng thái
+                </th>
+                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Thao tác
+                </th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {{range .shippingMethods}}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="text-sm font-medium text-gray-900">{{.Name}}</div>
+                    <div class="text-sm text-gray-500">{{.Description}}</div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-2 py-1 text-xs font-mono bg-gray-100 rounded">{{.Code}}</span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {{printf "%.0f" .BaseFee}}đ
+                    {{if ne .WeightFee 0.0}}
+                    <div class="text-xs text-gray-500">+{{printf "%.0f" .WeightFee}}đ/kg</div>
+                    {{end}}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {{if ne .FreeThreshold 0.0}}
+                    {{printf "%.0f" .FreeThreshold}}đ
+                    {{else}}
+                    <span class="text-gray-400">-</span>
+                    {{end}}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {{if ne .EstimatedDays 0}}
+                    {{.EstimatedDays}} ngày
+                    {{else}}
+                    <span class="text-gray-400">-</span>
+                    {{end}}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <button onclick="toggleActive({{.ID}}, {{.IsActive}})"
+                        class="toggle-btn-{{.ID}} px-3 py-1 text-xs rounded-full {{if .IsActive}}bg-green-100 text-green-800{{else}}bg-red-100 text-red-800{{end}}">
+                        {{if .IsActive}}Hoạt động{{else}}Tắt{{end}}
+                    </button>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <a href="/admin/shipping/{{.ID}}/edit" class="text-blue-600 hover:text-blue-900 mr-3">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                    <button onclick="deleteShipping({{.ID}})" class="text-red-600 hover:text-red-900">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<div class="bg-white rounded-lg shadow p-12 text-center">
+    <i class="fas fa-shipping-fast text-6xl text-gray-300 mb-4"></i>
+    <h3 class="text-xl font-semibold text-gray-900 mb-2">Chưa có phương thức vận chuyển</h3>
+    <p class="text-gray-500 mb-6">Thêm phương thức vận chuyển đầu tiên để bắt đầu</p>
+    <a href="/admin/shipping/new" class="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+        <i class="fas fa-plus mr-2"></i>Thêm phương thức
+    </a>
+</div>
+{{end}}
+
+<script>
+    function toggleActive(id, currentStatus) {
+        if (!confirm('Bạn có chắc muốn thay đổi trạng thái?')) return;
+
+        fetch(`/admin/shipping/${id}/toggle`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('Lỗi: ' + data.error);
+                    return;
+                }
+                location.reload();
+            })
+            .catch(error => {
+                alert('Có lỗi xảy ra: ' + error.message);
+            });
+    }
+
+    function deleteShipping(id) {
+        if (!confirm('Bạn có chắc muốn xóa phương thức vận chuyển này?')) return;
+
+        fetch(`/admin/shipping/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('Lỗi: ' + data.error);
+                    return;
+                }
+                location.reload();
+            })
+            .catch(error => {
+                alert('Có lỗi xảy ra: ' + error.message);
+            });
+    }
+</script>
+{{end}}

@@ -1,0 +1,144 @@
+{{define "admin-content"}}
+<div class="mb-6">
+    <a href="/admin/shipping" class="text-blue-600 hover:text-blue-800">
+        <i class="fas fa-arrow-left mr-2"></i>Quay lại danh sách
+    </a>
+</div>
+
+{{if .error}}
+<div class="mb-6 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg">
+    <i class="fas fa-exclamation-circle mr-2"></i>{{.error}}
+</div>
+{{end}}
+
+<div class="bg-white rounded-lg shadow p-6">
+    <form action="{{.action}}" method="POST" id="shippingForm">
+        {{if eq .method "PUT"}}
+        <input type="hidden" name="_method" value="PUT">
+        {{end}}
+
+        <div class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Tên phương thức <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="name" required
+                    value="{{if .shippingMethod}}{{.shippingMethod.Name}}{{else if .data}}{{.data.Name}}{{end}}"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Ví dụ: Giao hàng tiêu chuẩn">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Mã phương thức <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="code" required
+                    value="{{if .shippingMethod}}{{.shippingMethod.Code}}{{else if .data}}{{.data.Code}}{{end}}"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
+                    placeholder="Ví dụ: standard" pattern="[a-z0-9-]+"
+                    title="Chỉ sử dụng chữ thường, số và dấu gạch ngang">
+                <p class="mt-1 text-sm text-gray-500">Chỉ sử dụng chữ thường, số và dấu gạch ngang</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Mô tả</label>
+                <textarea name="description" rows="3"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Mô tả chi tiết về phương thức vận chuyển">{{if .shippingMethod}}{{.shippingMethod.Description}}{{else if .data}}{{.data.Description}}{{end}}</textarea>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Phí cơ bản (VNĐ) <span class="text-red-500">*</span>
+                </label>
+                <input type="number" name="base_fee" required min="0" step="1000"
+                    value="{{if .shippingMethod}}{{printf " %.0f" .shippingMethod.BaseFee}}{{else if
+                    .data}}{{.data.BaseFee}}{{else}}0{{end}}"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="30000">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Phí theo cân nặng (VNĐ/kg)</label>
+                <input type="number" name="weight_fee" min="0" step="1000" value="{{if .shippingMethod}}{{printf " %.0f"
+                    .shippingMethod.WeightFee}}{{else if .data}}{{.data.WeightFee}}{{else}}0{{end}}"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="5000">
+                <p class="mt-1 text-sm text-gray-500">Phí bổ sung cho mỗi kg hàng hóa</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Miễn phí vận chuyển từ (VNĐ)</label>
+                <input type="number" name="free_threshold" min="0" step="10000"
+                    value="{{if .shippingMethod}}{{.shippingMethod.BaseFee}}{{else if .data}}{{.data.BaseFee}}{{else}}0{{end}}"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="500000">
+                <p class="mt-1 text-sm text-gray-500">
+                    Miễn phí vận chuyển khi đơn hàng đạt giá trị này (0 = không miễn phí)</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Thời gian giao hàng ước tính (ngày)</label>
+                <input type="number" name="estimated_days" min="0" max="365"
+                    value="{{if .shippingMethod}}{{.shippingMethod.EstimatedDays}}{{else if .data}}{{.data.EstimatedDays}}{{else}}3{{end}}"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="3">
+            </div>
+
+            <div class="flex items-center">
+                <input type="checkbox" name="is_active" id="is_active" value="true" {{if .shippingMethod}}{{if
+                    .shippingMethod.IsActive}}checked{{end}}{{else}}checked{{end}}
+                    class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                <label for="is_active" class="ml-2 text-sm font-medium text-gray-700">Kích hoạt phương thức này</label>
+            </div>
+        </div>
+
+        <div class="mt-8 flex items-center justify-end space-x-4">
+            <a href="/admin/shipping"
+                class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Hủy</a>
+            <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                {{if .shippingMethod}}<i class="fas fa-save mr-2"></i>Cập nhật{{else}}<i
+                    class="fas fa-plus mr-2"></i>Tạo mới{{end}}
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.getElementById('shippingForm').addEventListener('submit', function (e) {
+        const methodInput = this.querySelector('input[name="_method"]');
+        if (methodInput && methodInput.value === 'PUT') {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const data = {};
+            formData.forEach((value, key) => {
+                if (key !== '_method') {
+                    data[key] = value;
+                }
+            });
+            data.is_active = this.querySelector('#is_active').checked;
+            fetch(this.action, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams(data)
+            })
+                .then(response => {
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                    } else if (response.ok) {
+                        window.location.href = '/admin/shipping';
+                    } else {
+                        return response.text().then(text => {
+                            document.open();
+                            document.write(text);
+                            document.close();
+                        });
+                    }
+                })
+                .catch(error => {
+                    alert('Có lỗi xảy ra: ' + error.message);
+                });
+        }
+    });
+</script>
+{{end}}

@@ -107,3 +107,30 @@ func (cc *CheckoutController) Index(c *gin.Context) {
 		"user":              u,
 	})
 }
+
+func (cc *CheckoutController) Success(c *gin.Context) {
+	userID := c.GetUint("userID")
+	orderID := c.Query("order_id")
+
+	if orderID == "" {
+		c.Redirect(http.StatusFound, "/orders")
+		return
+	}
+
+	var order models.Order
+	if err := config.DB.Preload("OrderItems.Product.Images").
+		Preload("User").
+		Where("id = ? AND user_id = ?", orderID, userID).
+		First(&order).Error; err != nil {
+		c.Redirect(http.StatusFound, "/orders")
+		return
+	}
+
+	u, _ := c.Get("user")
+
+	c.HTML(http.StatusOK, "orders/success", gin.H{
+		"title": "Đặt hàng thành công",
+		"order": order,
+		"user":  u,
+	})
+}

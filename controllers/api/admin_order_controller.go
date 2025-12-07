@@ -1,4 +1,4 @@
-package controllers
+package api
 
 import (
 	"net/http"
@@ -171,11 +171,11 @@ func (aoc *AdminOrderController) UpdateOrder(c *gin.Context) {
 	if req.ShippingCountry != "" {
 		order.ShippingCountry = req.ShippingCountry
 	}
-	if req.ShippingMethod != "" {
-		if methodID, err := strconv.ParseUint(req.ShippingMethod, 10, 32); err == nil {
-			order.ShippingMethodID = uint(methodID)
-		}
-	}
+	// if req.ShippingMethod != "" {
+	// 	if methodID, err := strconv.ParseUint(req.ShippingMethod, 10, 32); err == nil {
+	// 		order.ShippingMethodID = uint(methodID)
+	// 	}
+	// }
 	if req.PaymentMethod != "" {
 		order.PaymentMethod = req.PaymentMethod
 	}
@@ -317,10 +317,10 @@ func (aoc *AdminOrderController) UpdateOrderStatus(c *gin.Context) {
 	}
 
 	// Send notification if requested
-	if req.NotifyUser {
-		notificationController := NotificationController{}
-		notificationController.SendOrderNotification(c)
-	}
+	// if req.NotifyUser {
+	// 	notificationController := NotificationController{}
+	// 	notificationController.SendOrderNotification(c)
+	// }
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Đã cập nhật trạng thái đơn hàng",
@@ -627,15 +627,15 @@ func (aoc *AdminOrderController) ExportOrders(c *gin.Context) {
 				customerName = order.User.FirstName + " " + order.User.LastName
 			}
 
-		shippingMethod := ""
-		if order.ShippingMethod.Name != "" {
-			shippingMethod = order.ShippingMethod.Name
-		}
+			shippingMethod := ""
+			if order.ShippingMethod.Name != "" {
+				shippingMethod = order.ShippingMethod.Name
+			}
 
-		csv += order.OrderNumber + "," + customerName + "," + order.User.Email + "," +
-			order.ShippingPhone + "," + order.Status + "," + order.PaymentStatus + "," +
-			strconv.FormatFloat(order.TotalAmount, 'f', 0, 64) + "," + order.PaymentMethod +
-			"," + shippingMethod + "," + order.CreatedAt.Format("2006-01-02 15:04:05") + "\n"
+			csv += order.OrderNumber + "," + customerName + "," + order.User.Email + "," +
+				order.ShippingPhone + "," + order.Status + "," + order.PaymentStatus + "," +
+				strconv.FormatFloat(order.TotalAmount, 'f', 0, 64) + "," + order.PaymentMethod +
+				"," + shippingMethod + "," + order.CreatedAt.Format("2006-01-02 15:04:05") + "\n"
 		}
 		c.String(http.StatusOK, csv)
 

@@ -52,16 +52,25 @@
 
 <!-- Charts -->
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+    <!-- Revenue Chart -->
     <div class="bg-white rounded-lg shadow p-6">
         <h3 class="text-lg font-semibold mb-4">Doanh thu 7 ngày qua</h3>
-        <canvas id="revenueChart" width="400" height="200"></canvas>
+        <canvas id="revenueChart" class="w-full h-64"></canvas>
     </div>
 
+    <!-- Orders Chart -->
     <div class="bg-white rounded-lg shadow p-6">
         <h3 class="text-lg font-semibold mb-4">Đơn hàng theo trạng thái</h3>
-        <canvas id="ordersChart" width="400" height="200"></canvas>
+        <div class="flex justify-center items-center">
+            <div class="w-68 h-68"> <!-- 👈 Điều chỉnh tại đây (w-48 = 192px) -->
+                <canvas id="ordersChart"></canvas>
+            </div>
+        </div>
     </div>
 </div>
+
+
+
 
 <!-- Recent Orders -->
 <div class="bg-white rounded-lg shadow">
@@ -88,7 +97,7 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{printf "%.0f" .TotalAmount}}đ</td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                        <!-- <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
                             {{if eq .Status " pending"}}bg-yellow-100 text-yellow-800{{end}} {{if eq
                             .Status "confirmed" }}bg-blue-100 text-blue-800{{end}} {{if eq .Status "processing"
                             }}bg-purple-100 text-purple-800{{end}} {{if eq .Status "shipped" }}bg-orange-100
@@ -100,7 +109,7 @@
                             {{if eq .Status "shipped"}}Đã gửi{{end}}
                             {{if eq .Status "delivered"}}Đã giao{{end}}
                             {{if eq .Status "cancelled"}}Đã hủy{{end}}
-                        </span> -->
+                        </span>
                     </td>
                     <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{.CreatedAt.Format "02/01/2006 15:04"}}</td> -->
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -126,10 +135,11 @@
         borderColor: 'rgb(59, 130, 246)',
         backgroundColor: 'rgba(59, 130, 246, 0.1)',
         tension: 0.1
-    }]
-    },
+            }]
+        },
         options: {
         responsive: true,
+        maintainAspectRatio: true,
         plugins: {
             legend: {
                 display: false
@@ -143,7 +153,7 @@
     }
     });
 
-    // Orders Chart
+    // Orders Chart - Giảm kích thước
     const ordersCtx = document.getElementById('ordersChart').getContext('2d');
     new Chart(ordersCtx, {
         type: 'doughnut',
@@ -159,10 +169,22 @@
             '#10B981',
             '#EF4444'
         ]
-    }]
-    },
+            }]
+        },
         options: {
-        responsive: true
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 10,
+                    font: {
+                        size: 11
+                    }
+                }
+            }
+        }
     }
     });
 </script>

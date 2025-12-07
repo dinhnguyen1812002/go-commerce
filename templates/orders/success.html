@@ -1,0 +1,258 @@
+{{define "orders/success"}}
+{{template "layouts/header" .}}
+<div class="container mx-auto px-4 py-16">
+    <div class="max-w-2xl mx-auto">
+        <!-- Success Icon -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-24 h-24 bg-green-100 rounded-full mb-4">
+                <svg class="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Đặt hàng thành công!</h1>
+            <p class="text-gray-600">Cảm ơn bạn đã mua sắm tại cửa hàng chúng tôi</p>
+        </div>
+
+        <!-- Order Info Card -->
+        <div class="bg-white rounded-xl shadow-lg p-8 mb-6">
+            <div class="border-b pb-6 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Mã đơn hàng</p>
+                        <h2 class="text-2xl font-bold text-gray-900">#{{.order.OrderNumber}}</h2>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm text-gray-500 mb-1">Tổng thanh toán</p>
+                        <p class="text-2xl font-bold text-blue-600">{{printf "%.0f" .order.TotalAmount}}đ</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    {{if eq .order.Status "pending"}}
+                    <span class="px-3 py-1 rounded-full bg-yellow-100 text-yellow-800 text-sm font-medium">
+                        Chờ xử lý
+                    </span>
+                    {{else if eq .order.Status "confirmed"}}
+                    <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm font-medium">
+                        Đã xác nhận
+                    </span>
+                    {{end}}
+
+                    {{if eq .order.PaymentStatus "paid"}}
+                    <span class="px-3 py-1 rounded-full bg-green-100 text-green-700 text-sm font-semibold">
+                        Đã thanh toán
+                    </span>
+                    {{else if eq .order.PaymentStatus "pending"}}
+                    <span class="px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-sm font-semibold">
+                        Chờ thanh toán
+                    </span>
+                    {{end}}
+                </div>
+            </div>
+
+            <!-- Order Details -->
+            <div class="space-y-4 mb-6">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-500 uppercase mb-2">Thông tin giao hàng</h3>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <p class="font-semibold text-gray-900">{{.order.ShippingFirstName}} {{.order.ShippingLastName}}
+                        </p>
+                        <p class="text-gray-600">{{.order.ShippingPhone}}</p>
+                        <p class="text-gray-600 mt-2">{{.order.ShippingAddress}}</p>
+                        <p class="text-gray-600">{{.order.ShippingWard}}, {{.order.ShippingDistrict}},
+                            {{.order.ShippingCity}}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 uppercase mb-2">Phương thức thanh toán</h3>
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <p class="font-medium text-gray-900 capitalize">
+                                {{if eq .order.PaymentMethod "cod"}}Thanh toán khi nhận hàng
+                                {{else if eq .order.PaymentMethod "vnpay"}}VNPay
+                                {{else if eq .order.PaymentMethod "momo"}}MoMo
+                                {{else if eq .order.PaymentMethod "bank"}}Chuyển khoản ngân hàng
+                                {{else}}{{.order.PaymentMethod}}
+                                {{end}}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 uppercase mb-2">Thời gian đặt hàng</h3>
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <p class="font-medium text-gray-900">{{.order.CreatedAt.Format "15:04"}}</p>
+                            <p class="text-sm text-gray-600">{{.order.CreatedAt.Format "02/01/2006"}}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div>
+                <h3 class="text-sm font-semibold text-gray-500 uppercase mb-3">Sản phẩm đã đặt</h3>
+                <div class="border rounded-lg divide-y">
+                    {{range .order.OrderItems}}
+                    <div class="flex items-center gap-4 p-4">
+                        <div class="w-16 h-16 bg-gray-100 rounded overflow-hidden flex-shrink-0">
+                            {{if .Product.Images}}
+                            <img src="{{(index .Product.Images 0).ImageURL}}" alt="{{.Product.Name}}"
+                                class="w-full h-full object-cover">
+                            {{else}}
+                            <div class="w-full h-full flex items-center justify-center text-gray-400">
+                                <i class="fas fa-box-open"></i>
+                            </div>
+                            {{end}}
+                        </div>
+                        <div class="flex-1">
+                            <p class="font-medium text-gray-900">{{.Product.Name}}</p>
+                            <p class="text-sm text-gray-500">Số lượng: {{.Quantity}}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-semibold text-gray-900">{{printf "%.0f" (mul .Price (float64 .Quantity))}}đ
+                            </p>
+                            <p class="text-sm text-gray-500">{{printf "%.0f" .Price}}đ/sp</p>
+                        </div>
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+
+            <!-- Price Summary -->
+            <div class="border-t mt-6 pt-6 space-y-2">
+                <div class="flex justify-between text-gray-600">
+                    <span>Tạm tính</span>
+                    <span>{{printf "%.0f" .order.Subtotal}}đ</span>
+                </div>
+                <div class="flex justify-between text-gray-600">
+                    <span>Thuế VAT (10%)</span>
+                    <span>{{printf "%.0f" .order.TaxAmount}}đ</span>
+                </div>
+                <div class="flex justify-between text-gray-600">
+                    <span>Phí vận chuyển</span>
+                    <span>{{printf "%.0f" .order.ShippingFee}}đ</span>
+                </div>
+                {{if gt .order.DiscountAmount 0}}
+                <div class="flex justify-between text-green-600">
+                    <span>Giảm giá</span>
+                    <span>-{{printf "%.0f" .order.DiscountAmount}}đ</span>
+                </div>
+                {{end}}
+                <div class="flex justify-between text-xl font-bold text-gray-900 pt-2 border-t">
+                    <span>Tổng cộng</span>
+                    <span class="text-blue-600">{{printf "%.0f" .order.TotalAmount}}đ</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Instructions (if COD or Bank Transfer) -->
+        {{if eq .order.PaymentMethod "cod"}}
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+            <div class="flex items-start">
+                <div class="flex-shrink-0">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-semibold text-blue-900 mb-1">Thanh toán khi nhận hàng (COD)</h3>
+                    <p class="text-sm text-blue-800">
+                        Bạn sẽ thanh toán bằng tiền mặt khi nhận được hàng.
+                        Vui lòng chuẩn bị số tiền <strong>{{printf "%.0f" .order.TotalAmount}}đ</strong> để thanh toán
+                        cho shipper.
+                    </p>
+                </div>
+            </div>
+        </div>
+        {{else if eq .order.PaymentMethod "bank"}}
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-6">
+            <div class="flex items-start">
+                <div class="flex-shrink-0">
+                    <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                        </path>
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-semibold text-yellow-900 mb-2">Thông tin chuyển khoản</h3>
+                    <div class="text-sm text-yellow-800 space-y-1">
+                        <p><strong>Ngân hàng:</strong> Vietcombank</p>
+                        <p><strong>Số tài khoản:</strong> 1234567890</p>
+                        <p><strong>Chủ tài khoản:</strong> CONG TY TNHH ECOMMERCE</p>
+                        <p><strong>Số tiền:</strong> {{printf "%.0f" .order.TotalAmount}}đ</p>
+                        <p><strong>Nội dung:</strong> {{.order.OrderNumber}}</p>
+                    </div>
+                    <p class="text-sm text-yellow-800 mt-3">
+                        Đơn hàng sẽ được xử lý sau khi chúng tôi nhận được thanh toán của bạn.
+                    </p>
+                </div>
+            </div>
+        </div>
+        {{end}}
+
+        <!-- Next Steps -->
+        <div class="bg-gray-50 rounded-lg p-6 mb-6">
+            <h3 class="font-semibold text-gray-900 mb-3">Bước tiếp theo</h3>
+            <ul class="space-y-2 text-sm text-gray-600">
+                <li class="flex items-start">
+                    <svg class="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="currentColor"
+                        viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <span>Chúng tôi đã gửi email xác nhận đơn hàng đến địa chỉ email của bạn</span>
+                </li>
+                <li class="flex items-start">
+                    <svg class="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="currentColor"
+                        viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <span>Đơn hàng sẽ được xử lý trong vòng 24 giờ</span>
+                </li>
+                <li class="flex items-start">
+                    <svg class="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="currentColor"
+                        viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <span>Bạn có thể theo dõi trạng thái đơn hàng trong mục "Đơn hàng của tôi"</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-4">
+            <a href="/profile/orders/{{.order.ID}}"
+                class="flex-1 bg-blue-600 text-white text-center py-3 px-6 rounded-lg hover:bg-blue-700 font-semibold">
+                Xem chi tiết đơn hàng
+            </a>
+            <a href="/products"
+                class="flex-1 bg-white border border-gray-300 text-gray-700 text-center py-3 px-6 rounded-lg hover:bg-gray-50 font-semibold">
+                Tiếp tục mua sắm
+            </a>
+        </div>
+
+        <!-- Support Info -->
+        <div class="text-center mt-8 text-sm text-gray-500">
+            <p>Cần hỗ trợ? Liên hệ với chúng tôi qua:</p>
+            <div class="flex items-center justify-center space-x-4 mt-2">
+                <a href="tel:1900xxxx" class="text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-phone mr-1"></i> 1900 xxxx
+                </a>
+                <span>|</span>
+                <a href="mailto:support@example.com" class="text-blue-600 hover:text-blue-800">
+                    <i class="fas fa-envelope mr-1"></i> support@example.com
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{{template "layouts/footer" .}}
+{{end}}

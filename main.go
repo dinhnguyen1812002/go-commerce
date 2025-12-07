@@ -11,15 +11,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/sessions"
-	"github.com/joho/godotenv"
 )
 
 func main() {
-	// Load environment variables
-	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found")
-	}
 
+	config.LoadConfig()
 	// Connect to database
 	config.ConnectDB()
 
@@ -29,7 +25,7 @@ func main() {
 	r := gin.Default()
 
 	// Setup session store (cookie-based)
-	sessionSecret := os.Getenv("SESSION_SECRET")
+	sessionSecret := config.C.SessionSecret
 	if sessionSecret == "" {
 		log.Println("[WARN] SESSION_SECRET is not set. Using a default insecure secret - DO NOT USE IN PRODUCTION")
 		sessionSecret = "24037ca6bf39c6c00023593b1342d6e25d0ab574d411fe8577a29b46ce94d9f5"
@@ -40,7 +36,7 @@ func main() {
 	isProd := appEnv == "prod" || appEnv == "production"
 
 	// Session cookie name
-	sessionName := os.Getenv("SESSION_NAME")
+	sessionName := config.C.SessionName
 	if sessionName == "" {
 		sessionName = "ecommerce_session"
 	}
@@ -89,12 +85,12 @@ func main() {
 	r.Static("/uploads", "./uploads")
 
 	// Start server
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "9000"
-	}
-
-	log.Printf("Server starting on port %s", port)
+	// port := config.C.Port
+	// if port == "" {
+	// 	port = "9000"
+	// }
+	port := "8080"
+	log.Printf("Server starting on port %d", port)
 	if err := r.Run("0.0.0.0:" + port); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
