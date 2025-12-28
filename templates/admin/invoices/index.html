@@ -1,0 +1,225 @@
+{{define "admin/invoices/index"}}
+{{template "admin-base" .}}
+{{end}}
+
+{{define "admin-content"}}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Quản lý hóa đơn</h1>
+                <p class="text-gray-600">Xem, tải và quản lý hóa đơn của đơn hàng</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="exportBulkInvoices()"
+                    class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 font-medium">
+                    <i class="fas fa-file-archive mr-2"></i>Xuất hàng loạt
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-xl shadow p-6">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tìm kiếm</label>
+                <input type="text" name="search" value="{{.filters.search}}"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500"
+                    placeholder="Mã đơn hàng, tên khách...">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Trạng thái</label>
+                <select name="status"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                    <option value="">Tất cả</option>
+                    <option value="pending" {{if eq .filters.status "pending" }}selected{{end}}>Chờ xử lý</option>
+                    <option value="confirmed" {{if eq .filters.status "confirmed" }}selected{{end}}>Đã xác nhận</option>
+                    <option value="processing" {{if eq .filters.status "processing" }}selected{{end}}>Đang xử lý
+                    </option>
+                    <option value="shipping" {{if eq .filters.status "shipping" }}selected{{end}}>Đang giao</option>
+                    <option value="completed" {{if eq .filters.status "completed" }}selected{{end}}>Hoàn thành</option>
+                    <option value="canceled" {{if eq .filters.status "canceled" }}selected{{end}}>Đã hủy</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Từ ngày</label>
+                <input type="date" name="start_date" value="{{.filters.start_date}}"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Đến ngày</label>
+                <input type="date" name="end_date" value="{{.filters.end_date}}"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="md:col-span-4 flex gap-2">
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 font-medium">
+                    <i class="fas fa-search mr-2"></i>Tìm kiếm
+                </button>
+                <a href="/admin/invoices"
+                    class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 font-medium">
+                    <i class="fas fa-times mr-2"></i>Xóa lọc
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Invoices Table -->
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-gray-900">Danh sách hóa đơn</h3>
+                <span class="text-sm text-gray-500">{{.total}} hóa đơn</span>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left">
+                            <input type="checkbox" id="select-all" class="rounded border-gray-300">
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mã đơn hàng</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Khách hàng</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ngày tạo</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Tổng tiền</th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {{range .orders}}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <input type="checkbox" name="order_ids[]" value="{{.ID}}"
+                                class="order-checkbox rounded border-gray-300">
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-gray-900">#{{.OrderNumber}}</div>
+                            <div class="text-sm text-gray-500">ID: {{.ID}}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-gray-900">{{.ShippingFirstName}} {{.ShippingLastName}}
+                            </div>
+                            <div class="text-sm text-gray-500">{{.ShippingPhone}}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-900">
+                            {{.CreatedAt.Format "02/01/2006 15:04"}}
+                        </td>
+                        <td class="px-6 py-4">
+                            {{if eq .Status "pending"}}
+                            <span class="px-2 py-1 rounded-full bg-yellow-100 text-yellow-800 text-xs font-medium">Chờ
+                                xử lý</span>
+                            {{else if eq .Status "confirmed"}}
+                            <span class="px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-medium">Đã xác
+                                nhận</span>
+                            {{else if eq .Status "processing"}}
+                            <span class="px-2 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-medium">Đang
+                                xử lý</span>
+                            {{else if eq .Status "shipping"}}
+                            <span class="px-2 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-medium">Đang
+                                giao</span>
+                            {{else if eq .Status "completed"}}
+                            <span class="px-2 py-1 rounded-full bg-green-100 text-green-800 text-xs font-medium">Hoàn
+                                thành</span>
+                            {{else if eq .Status "canceled"}}
+                            <span class="px-2 py-1 rounded-full bg-red-100 text-red-800 text-xs font-medium">Đã
+                                hủy</span>
+                            {{end}}
+                        </td>
+                        <td class="px-6 py-4 text-right text-sm font-medium text-gray-900">
+                            {{printf "%.0f" .TotalAmount}}đ
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
+                                <a href="/admin/orders/{{.ID}}" target="_blank"
+                                    class="text-blue-600 hover:text-blue-900 p-1" title="Xem chi tiết">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="/admin/orders/{{.ID}}/invoice" target="_blank"
+                                    class="text-green-600 hover:text-green-900 p-1" title="Tải hóa đơn">
+                                    <i class="fas fa-file-pdf"></i>
+                                </a>
+                                <a href="/admin/orders/{{.ID}}/notes" target="_blank"
+                                    class="text-gray-600 hover:text-gray-900 p-1" title="Ghi chú">
+                                    <i class="fas fa-sticky-note"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {{if gt .totalPages 1}}
+        <div class="px-6 py-4 border-t border-gray-200">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Hiển thị {{.page}}/{{.totalPages}} trang ({{.total}} hóa đơn)
+                </div>
+                <div class="flex space-x-1">
+                    {{if gt .page 1}}
+                    <a href="?page={{sub .page 1}}{{if .filters.search}}&search={{.filters.search}}{{end}}{{if .filters.status}}&status={{.filters.status}}{{end}}{{if .filters.start_date}}&start_date={{.filters.start_date}}{{end}}{{if .filters.end_date}}&end_date={{.filters.end_date}}{{end}}"
+                        class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Trước</a>
+                    {{end}}
+
+                    {{range $i := sequence (max 1 (sub $.page 2)) (min $.totalPages (add $.page 2))}}
+                    <a href="?page={{$i}}{{if $.filters.search}}&search={{$.filters.search}}{{end}}{{if $.filters.status}}&status={{$.filters.status}}{{end}}{{if $.filters.start_date}}&start_date={{$.filters.start_date}}{{end}}{{if $.filters.end_date}}&end_date={{$.filters.end_date}}{{end}}"
+                        class="px-3 py-1 border rounded text-sm {{if eq $i $.page}}bg-blue-600 text-white border-blue-600{{else}}border-gray-300 hover:bg-gray-50{{end}}">
+                        {{$i}}
+                    </a>
+                    {{end}}
+
+                    {{if lt .page .totalPages}}
+                    <a href="?page={{add .page 1}}{{if .filters.search}}&search={{.filters.search}}{{end}}{{if .filters.status}}&status={{.filters.status}}{{end}}{{if .filters.start_date}}&start_date={{.filters.start_date}}{{end}}{{if .filters.end_date}}&end_date={{.filters.end_date}}{{end}}"
+                        class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Sau</a>
+                    {{end}}
+                </div>
+            </div>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<script>
+    function exportBulkInvoices() {
+        const checkboxes = document.querySelectorAll('.order-checkbox:checked');
+        const orderIds = Array.from(checkboxes).map(cb => cb.value);
+
+        if (orderIds.length === 0) {
+            alert('Vui lòng chọn ít nhất một đơn hàng để xuất hóa đơn.');
+            return;
+        }
+
+        if (orderIds.length > 50) {
+            alert('Không thể xuất quá 50 hóa đơn cùng lúc.');
+            return;
+        }
+
+        // Create form and submit
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/admin/orders-management/bulk-invoice';
+
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'order_ids';
+        input.value = JSON.stringify(orderIds);
+
+        form.appendChild(input);
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
+    }
+
+    // Select all functionality
+    document.getElementById('select-all').addEventListener('change', function () {
+        const checkboxes = document.querySelectorAll('.order-checkbox');
+        checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+</script>
+{{end}}

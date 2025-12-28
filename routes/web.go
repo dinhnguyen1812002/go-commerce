@@ -79,7 +79,7 @@ func SetupRoutes(r *gin.Engine) {
 	shippingController := &controllers.ShippingController{}
 	notificationController := &controllers.NotificationController{}
 	inventoryController := &api.InventoryController{}
-	adminOrderController := &api.AdminOrderController{}
+	// adminOrderController := &api.AdminOrderController{}
 	adminShippingController := &controllers.AdminShippingController{}
 
 	// Public routes
@@ -131,6 +131,7 @@ func SetupRoutes(r *gin.Engine) {
 		protected.POST("/orders", orderController.CreateOrder)
 		protected.GET("/orders", orderController.GetOrders)
 		protected.GET("/orders/:id", orderController.GetOrder)
+		protected.GET("/orders/:id/invoice", orderController.ExportInvoice)
 		protected.POST("/orders/:id/cancel", orderController.CancelOrder)
 		protected.POST("/orders/:id/reorder", orderController.Reorder)
 		protected.GET("/orders/stats", orderController.GetOrderStats)
@@ -214,19 +215,23 @@ func SetupRoutes(r *gin.Engine) {
 		admin.GET("/orders", adminController.OrdersIndex)
 		admin.GET("/orders/:id", adminController.OrderShow)
 		admin.POST("/orders/:id/status", adminController.UpdateOrderStatus)
+		admin.GET("/orders/:id/invoice", adminController.AdminExportInvoice)
+		admin.GET("/invoices", adminController.InvoicesIndex)
 
 		// Admin order management routes
-		admin.GET("/orders-management", adminOrderController.GetOrders)
-		admin.GET("/orders-management/:id", adminOrderController.GetOrder)
-		admin.PUT("/orders-management/:id", adminOrderController.UpdateOrder)
-		admin.POST("/orders-management/:id/status", adminOrderController.UpdateOrderStatus)
-		admin.DELETE("/orders-management/:id", adminOrderController.DeleteOrder)
-		admin.GET("/orders-management/stats", adminOrderController.GetOrderStatistics)
-		admin.GET("/orders-management/top-products", adminOrderController.GetTopSellingProducts)
-		admin.POST("/orders-management/bulk-status", adminOrderController.BulkUpdateStatus)
-		admin.GET("/orders-management/export", adminOrderController.ExportOrders)
-		admin.GET("/orders-management/:id/notes", adminOrderController.GetOrderNotes)
-		admin.PUT("/orders-management/:id/notes", adminOrderController.UpdateOrderNotes)
+		// admin.GET("/orders-management", adminOrderController.GetOrders)
+		// admin.GET("/orders-management/:id", adminOrderController.GetOrder)
+		// admin.PUT("/orders-management/:id", adminOrderController.UpdateOrder)
+		// admin.POST("/orders-management/:id/status", adminOrderController.UpdateOrderStatus)
+		// admin.DELETE("/orders-management/:id", adminOrderController.DeleteOrder)
+		// admin.GET("/orders-management/stats", adminOrderController.GetOrderStatistics)
+		// admin.GET("/orders-management/top-products", adminOrderController.GetTopSellingProducts)
+		// admin.POST("/orders-management/bulk-status", adminOrderController.BulkUpdateStatus)
+		// admin.GET("/orders-management/export", adminOrderController.ExportOrders)
+		// admin.GET("/orders-management/:id/invoice", adminOrderController.ExportInvoice)
+		// admin.POST("/orders-management/bulk-invoice", adminOrderController.ExportBulkInvoices)
+		// admin.GET("/orders-management/:id/notes", adminOrderController.GetOrderNotes)
+		// admin.PUT("/orders-management/:id/notes", adminOrderController.UpdateOrderNotes)
 
 		// Voucher management routes
 		admin.GET("/vouchers", voucherController.Index)

@@ -1,7 +1,12 @@
 package api
 
 import (
+	"archive/zip"
+	"bytes"
+	"fmt"
+	"html/template"
 	"net/http"
+	"os/exec"
 	"strconv"
 	"time"
 
@@ -706,4 +711,202 @@ func (aoc *AdminOrderController) UpdateOrderNotes(c *gin.Context) {
 			"admin_notes":    order.AdminNotes,
 		},
 	})
+}
+
+func (aoc *AdminOrderController) ExportInvoice(c *gin.Context) {
+	orderID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID đơn hàng không hợp lệ"})
+		return
+	}
+
+	var order models.Order
+	if err := config.DB.Preload("User").
+		Preload("OrderItems.Product").
+		Preload("OrderItems.Product.Images").
+		Preload("Payments").
+		Preload("Vouchers.Voucher").
+		Preload("StatusHistory").
+		Preload("StockLocks.Product").
+		First(&order, orderID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Đơn hàng không tồn tại"})
+		return
+	}
+
+	// Prepare template data
+	templateData := gin.H{
+		"Order":          order,
+		"InvoiceDate":    time.Now(),
+		"CompanyName":    config.C.CompanyName,
+		"CompanyAddress": config.C.CompanyAddress,
+		"CompanyPhone":   config.C.CompanyPhone,
+		"CompanyEmail":   config.C.CompanyEmail,
+		"CompanyLogo":    config.C.CompanyLogo,
+		"TaxRate":        config.C.TaxRate,
+	}
+
+	// Render HTML template
+	tmpl := template.New("invoice").Funcs(template.FuncMap{
+		"add": func(a, b int) int {
+			return a + b
+		},
+		"sub": func(a, b int) int {
+			return a - b
+		},
+		"mul": func(a, b float64) float64 {
+			return a * b
+		},
+		"float64": func(i int) float64 {
+			return float64(i)
+		},
+	})
+
+	tmpl, err = tmpl.ParseFiles("templates/admin/orders/invoice.html")
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tải template hóa đơn"})
+		return
+	}
+
+	var htmlBuffer bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&htmlBuffer, "invoice", templateData); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo template hóa đơn"})
+		return
+	}
+
+	// Generate PDF using wkhtmltopdf
+	cmd := exec.Command("wkhtmltopdf", "-", "-")
+	cmd.Stdin = &htmlBuffer
+
+	var pdfBuffer bytes.Buffer
+	cmd.Stdout = &pdfBuffer
+	cmd.Stderr = &bytes.Buffer{} // Suppress stderr
+
+	if err := cmd.Run(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo PDF"})
+		return
+	}
+
+	// Set headers for PDF download
+	filename := fmt.Sprintf("invoice_%s.pdf", order.OrderNumber)
+	c.Header("Content-Type", "application/pdf")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Header("Content-Length", strconv.Itoa(pdfBuffer.Len()))
+
+	c.Data(http.StatusOK, "application/pdf", pdfBuffer.Bytes())
+}
+
+func (aoc *AdminOrderController) ExportBulkInvoices(c *gin.Context) {
+	var req struct {
+		OrderIDs []uint `json:"order_ids" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if len(req.OrderIDs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Không có đơn hàng nào được chọn"})
+		return
+	}
+
+	if len(req.OrderIDs) > 50 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Không thể xuất quá 50 hóa đơn cùng lúc"})
+		return
+	}
+
+	// Create ZIP buffer
+	var zipBuffer bytes.Buffer
+	zipWriter := zip.NewWriter(&zipBuffer)
+
+	// Template for invoice
+	tmpl := template.New("invoice").Funcs(template.FuncMap{
+		"add": func(a, b int) int {
+			return a + b
+		},
+		"sub": func(a, b int) int {
+			return a - b
+		},
+		"mul": func(a, b float64) float64 {
+			return a * b
+		},
+		"float64": func(i int) float64 {
+			return float64(i)
+		},
+	})
+
+	tmpl, err := tmpl.ParseFiles("/templates/admin/orders/invoice.html")
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tải template hóa đơn"})
+		return
+	}
+
+	for _, orderID := range req.OrderIDs {
+		var order models.Order
+		if err := config.DB.Preload("User").
+			Preload("OrderItems.Product").
+			Preload("OrderItems.Product.Images").
+			Preload("Payments").
+			Preload("Vouchers.Voucher").
+			Preload("StatusHistory").
+			Preload("StockLocks.Product").
+			First(&order, orderID).Error; err != nil {
+			continue // Skip invalid orders
+		}
+
+		// Prepare template data
+		templateData := gin.H{
+			"Order":          order,
+			"InvoiceDate":    time.Now(),
+			"CompanyName":    config.C.CompanyName,
+			"CompanyAddress": config.C.CompanyAddress,
+			"CompanyPhone":   config.C.CompanyPhone,
+			"CompanyEmail":   config.C.CompanyEmail,
+			"CompanyLogo":    config.C.CompanyLogo,
+			"TaxRate":        config.C.TaxRate,
+		}
+
+		// Render HTML template
+		var htmlBuffer bytes.Buffer
+		if err := tmpl.ExecuteTemplate(&htmlBuffer, "invoice", templateData); err != nil {
+			continue // Skip if template fails
+		}
+
+		// Generate PDF using wkhtmltopdf
+		cmd := exec.Command("wkhtmltopdf", "-", "-")
+		cmd.Stdin = &htmlBuffer
+
+		var pdfBuffer bytes.Buffer
+		cmd.Stdout = &pdfBuffer
+		cmd.Stderr = &bytes.Buffer{} // Suppress stderr
+
+		if err := cmd.Run(); err != nil {
+			continue // Skip if PDF generation fails
+		}
+
+		// Add PDF to ZIP
+		filename := fmt.Sprintf("invoice_%s.pdf", order.OrderNumber)
+		zipFile, err := zipWriter.Create(filename)
+		if err != nil {
+			continue
+		}
+		_, err = zipFile.Write(pdfBuffer.Bytes())
+		if err != nil {
+			continue
+		}
+	}
+
+	// Close ZIP writer
+	if err := zipWriter.Close(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo file ZIP"})
+		return
+	}
+
+	// Set headers for ZIP download
+	filename := fmt.Sprintf("invoices_bulk_%d.zip", time.Now().Unix())
+	c.Header("Content-Type", "application/zip")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Header("Content-Length", strconv.Itoa(zipBuffer.Len()))
+
+	c.Data(http.StatusOK, "application/zip", zipBuffer.Bytes())
 }

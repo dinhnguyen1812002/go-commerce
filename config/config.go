@@ -27,6 +27,13 @@ type AppConfig struct {
 	VnPayTmnCode    string        `mapstructure:"VNPAY_TMN_CODE"`
 	VnPayHashSecret string        `mapstructure:"VNPAY_HASH_SECRET"`
 	AppTimeout      time.Duration `mapstructure:"APP_TIMEOUT"`
+	// Invoice configuration
+	CompanyName    string  `mapstructure:"COMPANY_NAME"`
+	CompanyAddress string  `mapstructure:"COMPANY_ADDRESS"`
+	CompanyPhone   string  `mapstructure:"COMPANY_PHONE"`
+	CompanyEmail   string  `mapstructure:"COMPANY_EMAIL"`
+	CompanyLogo    string  `mapstructure:"COMPANY_LOGO"`
+	TaxRate        float64 `mapstructure:"TAX_RATE"`
 }
 
 var C AppConfig

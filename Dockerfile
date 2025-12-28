@@ -15,7 +15,7 @@ FROM alpine:3.19
 
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates wkhtmltopdf
 
 COPY --from=builder /app/app .
 COPY --from=builder /app/templates ./templates

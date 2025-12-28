@@ -1,0 +1,331 @@
+{{define "invoice"}}
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hóa đơn {{.Order.OrderNumber}}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .invoice-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px;
+            background: white;
+        }
+
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 40px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+        }
+
+        .company-info h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #1a1a1a;
+        }
+
+        .company-info p {
+            font-size: 13px;
+            color: #666;
+            margin: 3px 0;
+        }
+
+        .invoice-title {
+            text-align: right;
+        }
+
+        .invoice-title h2 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .invoice-number {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .invoice-date {
+            font-size: 13px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .invoice-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            gap: 40px;
+        }
+
+        .detail-section {
+            flex: 1;
+        }
+
+        .detail-section h3 {
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #333;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+        }
+
+        .detail-section p {
+            font-size: 13px;
+            margin: 5px 0;
+            color: #555;
+        }
+
+        .detail-section .name {
+            font-weight: bold;
+            color: #333;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+
+        table thead {
+            background-color: #f5f5f5;
+            border-top: 2px solid #333;
+            border-bottom: 2px solid #333;
+        }
+
+        table th {
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #333;
+        }
+
+        table td {
+            padding: 12px;
+            font-size: 13px;
+            border-bottom: 1px solid #eee;
+        }
+
+        table tbody tr:last-child td {
+            border-bottom: 2px solid #333;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .summary {
+            width: 100%;
+            margin-bottom: 30px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .summary-label {
+            width: 200px;
+            text-align: right;
+            padding-right: 20px;
+            color: #666;
+        }
+
+        .summary-value {
+            width: 120px;
+            text-align: right;
+            font-weight: normal;
+        }
+
+        .summary-row.total {
+            border-top: 2px solid #333;
+            border-bottom: 2px solid #333;
+            padding: 10px 0;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .summary-row.total .summary-label {
+            color: #333;
+        }
+
+        .summary-row.total .summary-value {
+            color: #d32f2f;
+            font-size: 18px;
+        }
+
+        .notes {
+            margin-top: 30px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-left: 3px solid #333;
+            font-size: 12px;
+        }
+
+        .notes h4 {
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            text-align: center;
+            font-size: 11px;
+            color: #999;
+        }
+
+        .page-break {
+            page-break-after: always;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="invoice-container">
+        <!-- Header -->
+        <div class="invoice-header">
+            <div class="company-info">
+                <h1>{{.CompanyName}}</h1>
+                <p>{{.CompanyAddress}}</p>
+                <p>Điện thoại: {{.CompanyPhone}}</p>
+                <p>Email: {{.CompanyEmail}}</p>
+            </div>
+            <div class="invoice-title">
+                <h2>HÓA ĐƠN</h2>
+                <div class="invoice-number">Số: {{.Order.OrderNumber}}</div>
+                <div class="invoice-date">Ngày: {{.InvoiceDate.Format "02/01/2006"}}</div>
+            </div>
+        </div>
+
+        <!-- Customer & Shipping Info -->
+        <div class="invoice-details">
+            <div class="detail-section">
+                <h3>Thông tin khách hàng</h3>
+                <p class="name">{{.Order.User.FirstName}} {{.Order.User.LastName}}</p>
+                <p>Email: {{.Order.User.Email}}</p>
+                <p>Điện thoại: {{.Order.User.Phone}}</p>
+            </div>
+            <div class="detail-section">
+                <h3>Địa chỉ giao hàng</h3>
+                <p class="name">{{.Order.ShippingFirstName}} {{.Order.ShippingLastName}}</p>
+                <p>{{.Order.ShippingAddress}}</p>
+                <p>{{.Order.ShippingWard}}, {{.Order.ShippingDistrict}}</p>
+                <p>{{.Order.ShippingCity}}, {{.Order.ShippingPostalCode}}</p>
+                <p>{{.Order.ShippingCountry}}</p>
+                <p>Điện thoại: {{.Order.ShippingPhone}}</p>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 5%;">STT</th>
+                    <th style="width: 45%;">Sản phẩm</th>
+                    <th style="width: 15%; text-align: center;">Số lượng</th>
+                    <th style="width: 15%; text-align: right;">Đơn giá</th>
+                    <th style="width: 20%; text-align: right;">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{range $index, $item := .Order.OrderItems}}
+                <tr>
+                    <td class="text-center">{{add $index 1}}</td>
+                    <td>
+                        <strong>{{$item.Product.Name}}</strong>
+                        {{if $item.Product.SKU}}<br><small>SKU: {{$item.Product.SKU}}</small>{{end}}
+                    </td>
+                    <td class="text-center">{{$item.Quantity}}</td>
+                    <td class="text-right">{{printf "%.0f" $item.Price}}đ</td>
+                    <td class="text-right"><strong>{{printf "%.0f" (mul $item.Price (float64
+                            $item.Quantity))}}đ</strong></td>
+                </tr>
+                {{end}}
+            </tbody>
+        </table>
+
+        <!-- Summary -->
+        <div class="summary">
+            <div class="summary-row">
+                <div class="summary-label">Tạm tính:</div>
+                <div class="summary-value">{{printf "%.0f" .Order.Subtotal}}đ</div>
+            </div>
+            <div class="summary-row">
+                <div class="summary-label">Thuế VAT ({{.TaxRate}}%):</div>
+                <div class="summary-value">{{printf "%.0f" .Order.TaxAmount}}đ</div>
+            </div>
+            <div class="summary-row">
+                <div class="summary-label">Phí vận chuyển:</div>
+                <div class="summary-value">{{printf "%.0f" .Order.ShippingFee}}đ</div>
+            </div>
+            {{if gt .Order.DiscountAmount 0}}
+            <div class="summary-row">
+                <div class="summary-label">Giảm giá:</div>
+                <div class="summary-value">-{{printf "%.0f" .Order.DiscountAmount}}đ</div>
+            </div>
+            {{end}}
+            <div class="summary-row total">
+                <div class="summary-label">TỔNG CỘNG:</div>
+                <div class="summary-value">{{printf "%.0f" .Order.TotalAmount}}đ</div>
+            </div>
+        </div>
+
+        <!-- Payment Info -->
+        <div class="notes">
+            <h4>Thông tin thanh toán</h4>
+            <p>
+                <strong>Phương thức:</strong>
+                {{if eq .Order.PaymentMethod "cod"}}Thanh toán khi nhận hàng
+                {{else if eq .Order.PaymentMethod "vnpay"}}VNPay
+                {{else if eq .Order.PaymentMethod "momo"}}MoMo
+                {{else if eq .Order.PaymentMethod "bank"}}Chuyển khoản ngân hàng
+                {{else}}{{.Order.PaymentMethod}}
+                {{end}}
+            </p>
+            <p><strong>Trạng thái:</strong>
+                {{if eq .Order.PaymentStatus "paid"}}Đã thanh toán
+                {{else if eq .Order.PaymentStatus "pending"}}Chờ thanh toán
+                {{else}}{{.Order.PaymentStatus}}
+                {{end}}
+            </p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Cảm ơn bạn đã mua sắm tại {{.CompanyName}}</p>
+            <p>Hóa đơn này được tạo tự động và có giá trị pháp lý</p>
+        </div>
+    </div>
+</body>
+
+</html>
+{{end}}

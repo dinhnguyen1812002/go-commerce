@@ -92,7 +92,8 @@
                 <td class="px-6 py-4 whitespace-nowrap">
                     <span
                         class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{if .IsActive}}bg-green-100 text-green-800{{else}}bg-red-100 text-red-800{{end}}">
-                        {{if .IsActive}}Hoạt động{{else}}Vô hiệu hóa{{end}}
+                        {{if .IsActive}}Hoạt động
+                        {{else}}Vô hiệu hóa{{end}}
                     </span>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -104,12 +105,12 @@
                 </td>
             </tr>
             {{else}}
-            <tr>
-                <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">
-                    Không có danh mục nào
-                </td>
-            </tr>
-            {{end}}
+                <tr>
+                    <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">
+                        Không có danh mục nào
+                    </td>
+                </tr>
+                {{end}}
         </tbody>
     </table>
 </div>
@@ -127,14 +128,15 @@
         {{if eq $i $.page}}
         <span class="px-3 py-2 bg-blue-600 text-white rounded-md">{{$i}}</span>
         {{else}}
-        <a href="?page={{$i}}" class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
-        {{end}}
-        {{end}}
+            <a href="?page={{$i}}"
+                class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">{{$i}}</a>
+            {{end}}
+            {{end}}
 
-        {{if lt .page .totalPages}}
-        <a href="?page={{add .page 1}}"
-            class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
-        {{end}}
+            {{if lt .page .totalPages}}
+            <a href="?page={{add .page 1}}"
+                class="px-3 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50">Sau</a>
+            {{end}}
     </nav>
 </div>
 {{end}}
@@ -172,47 +174,24 @@
         }
 
         if (confirm('Bạn có chắc muốn thực hiện hành động này?')) {
-            fetch(this.action, {
-                method: 'POST',
-                body: formData
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert(data.message);
-                        location.reload();
-                    } else {
-                        alert(data.error || 'Có lỗi xảy ra');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Có lỗi xảy ra khi thực hiện hành động');
-                });
+            this.submit();
         }
     });
 
     function deleteCategory(id) {
         if (confirm('Bạn có chắc chắn muốn xóa danh mục này?')) {
-            fetch(`/admin/categories/${id}`, {
-                method: 'DELETE',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Content-Type': 'application/json',
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload();
-                    } else {
-                        alert(data.error || 'Có lỗi xảy ra khi xóa danh mục');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Có lỗi xảy ra');
-                });
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/admin/categories/${id}`;
+
+            const methodInput = document.createElement('input');
+            methodInput.type = 'hidden';
+            methodInput.name = '_method';
+            methodInput.value = 'DELETE';
+
+            form.appendChild(methodInput);
+            document.body.appendChild(form);
+            form.submit();
         }
     }
 </script>

@@ -49,7 +49,7 @@ func SetupCategoryRoutes(router *gin.Engine, categoryController *controllers.Cat
 		admin.GET("/categories/:id/edit", categoryController.Edit)
 		admin.PUT("/categories/:id", categoryController.Update)
 		admin.DELETE("/categories/:id", categoryController.Delete)
-		admin.POST("/categories/bulk-update", categoryController.BulkUpdate)
-		admin.GET("/categories/export", categoryController.Export)
+		// admin.POST("/categories/bulk-update", categoryController.BulkUpdate)
+		// admin.GET("/categories/export", categoryController.Export)
 	}
 }

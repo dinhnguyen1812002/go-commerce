@@ -8,6 +8,7 @@ import (
 
 	"ecommerce/config"
 	"ecommerce/models"
+	"ecommerce/services"
 
 	"github.com/gin-gonic/gin"
 )
@@ -575,4 +576,63 @@ func (o *OrderController) Reorder(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response)
+}
+
+func (o *OrderController) ExportInvoice(c *gin.Context) {
+	userID := c.GetUint("userID")
+
+	// Parse order ID
+	orderID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "ID don hang khong hop le",
+		})
+		return
+	}
+
+	// Get order with all related data
+	var order models.Order
+	if err := config.DB.
+		Preload("User").
+		Preload("OrderItems.Product").
+		Where("id = ? AND user_id = ?", orderID, userID).
+		First(&order).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{
+			"error": "Don hang khong ton tai",
+		})
+		return
+	}
+
+	// Check if order has items
+	if len(order.OrderItems) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Don hang khong co san pham",
+		})
+		return
+	}
+
+	// Generate PDF using InvoiceService
+	invoiceService := services.NewInvoiceService()
+	pdfBytes, err := invoiceService.GenerateInvoicePDF(order)
+	if err != nil {
+		// Log the actual error for debugging
+		fmt.Printf("Error generating PDF: %v\n", err)
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Khong the tao hoa don PDF",
+			"details": err.Error(),
+		})
+		return
+	}
+
+	// Set headers for PDF download
+	filename := fmt.Sprintf("invoice_%s.pdf", order.OrderNumber)
+	c.Header("Content-Type", "application/pdf")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filename))
+	c.Header("Content-Length", strconv.Itoa(len(pdfBytes)))
+	c.Header("Cache-Control", "no-cache, no-store, must-revalidate")
+	c.Header("Pragma", "no-cache")
+	c.Header("Expires", "0")
+
+	// Send PDF data
+	c.Data(http.StatusOK, "application/pdf", pdfBytes)
 }

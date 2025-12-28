@@ -206,11 +206,11 @@
                     <span>Gửi thông báo cho khách</span>
                     <i class="fas fa-paper-plane text-gray-400"></i>
                 </button>
-                <button
+                <a href="/admin/orders/{{.order.ID}}/invoice" target="_blank"
                     class="w-full border border-gray-300 rounded-lg px-4 py-2 text-left hover:bg-gray-50 flex items-center justify-between">
                     <span>Tải hóa đơn PDF</span>
                     <i class="fas fa-file-download text-gray-400"></i>
-                </button>
+                </a>
                 <button
                     class="w-full border border-red-200 text-red-600 rounded-lg px-4 py-2 text-left hover:bg-red-50 flex items-center justify-between"
                     onclick="return confirm('Bạn chắc chắn muốn hủy đơn này?')">

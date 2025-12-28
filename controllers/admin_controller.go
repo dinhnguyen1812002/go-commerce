@@ -3,6 +3,7 @@ package controllers
 import (
 	"ecommerce/config"
 	"ecommerce/models"
+	"ecommerce/services"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -941,4 +942,138 @@ func (a *AdminController) UpdateOrderStatus(c *gin.Context) {
 
 	// Redirect về trang show
 	c.Redirect(http.StatusFound, "/admin/orders/"+id)
+}
+
+// InvoicesIndex - Danh sách hóa đơn
+func (a *AdminController) InvoicesIndex(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if page < 1 {
+		page = 1
+	}
+	limit := 20
+	offset := (page - 1) * limit
+
+	status := c.Query("status")
+	search := c.Query("search")
+	startDate := c.Query("start_date")
+	endDate := c.Query("end_date")
+
+	var orders []models.Order
+	var total int64
+
+	db := config.DB.Preload("User")
+
+	if status != "" {
+		db = db.Where("status = ?", status)
+	}
+	if search != "" {
+		term := "%" + search + "%"
+		db = db.Where("order_number ILIKE ? OR shipping_first_name ILIKE ? OR shipping_last_name ILIKE ? OR shipping_phone ILIKE ?",
+			term, term, term, term)
+	}
+	if startDate != "" {
+		if parsedDate, err := time.Parse("2006-01-02", startDate); err == nil {
+			db = db.Where("created_at >= ?", parsedDate)
+		}
+	}
+	if endDate != "" {
+		if parsedDate, err := time.Parse("2006-01-02", endDate); err == nil {
+			db = db.Where("created_at <= ?", parsedDate.Add(24*time.Hour))
+		}
+	}
+
+	db.Model(&models.Order{}).Count(&total)
+	db.Offset(offset).Limit(limit).Order("created_at DESC").Find(&orders)
+
+	totalPages := int((total + int64(limit) - 1) / int64(limit))
+	if totalPages == 0 {
+		totalPages = 1
+	}
+
+	u, _ := c.Get("user")
+	tmpl := template.New("invoices").Funcs(template.FuncMap{
+		"add":     func(a, b int) int { return a + b },
+		"sub":     func(a, b int) int { return a - b },
+		"mul":     func(a, b float64) float64 { return a * b },
+		"float64": func(i int) float64 { return float64(i) },
+		"sequence": func(start, end int) []int {
+			var s []int
+			for i := start; i <= end; i++ {
+				s = append(s, i)
+			}
+			return s
+		},
+		"max": func(a, b int) int {
+			if a > b {
+				return a
+			}
+			return b
+		},
+		"min": func(a, b int) int {
+			if a < b {
+				return a
+			}
+			return b
+		},
+	})
+
+	tmpl, err := tmpl.ParseFiles(
+		"templates/admin/base.html",
+		"templates/admin/invoices/index.html",
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error loading template: " + err.Error()})
+		return
+	}
+
+	c.Status(http.StatusOK)
+	err = tmpl.ExecuteTemplate(c.Writer, "admin-base", gin.H{
+		"title":       "Quản lý hóa đơn",
+		"currentPage": "invoices",
+		"orders":      orders,
+		"page":        page,
+		"totalPages":  totalPages,
+		"total":       total,
+		"user":        u,
+		"filters": gin.H{
+			"search":     search,
+			"status":     status,
+			"start_date": startDate,
+			"end_date":   endDate,
+		},
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error rendering template: " + err.Error()})
+	}
+}
+
+// AdminExportInvoice - Xuat hoa don PDF cho admin
+func (a *AdminController) AdminExportInvoice(c *gin.Context) {
+	id := c.Param("id")
+
+	var order models.Order
+	if err := config.DB.Preload("User").
+		Preload("OrderItems.Product").
+		Preload("OrderItems.Product.Images").
+		Where("id = ?", id).
+		First(&order).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Đơn hàng không tồn tại"})
+		return
+	}
+
+	// Use InvoiceService to generate PDF
+	invoiceService := services.NewInvoiceService()
+	pdfBytes, err := invoiceService.GenerateInvoicePDF(order)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo PDF"})
+		return
+	}
+
+	// Set headers for PDF download
+	filename := fmt.Sprintf("invoice_%s.pdf", order.OrderNumber)
+	c.Header("Content-Type", "application/pdf")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Header("Content-Length", strconv.Itoa(len(pdfBytes)))
+
+	c.Data(http.StatusOK, "application/pdf", pdfBytes)
 }
