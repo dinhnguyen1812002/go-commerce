@@ -3,7 +3,7 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o app .
+RUN CGO_ENABLED=0 GOOS=linux go build -buildvcs=false -trimpath -ldflags="-s -w" -o app .
 
 # Debian runtime: wkhtmltopdf (PDF invoices) is no longer packaged for Alpine or Debian trixie
 FROM debian:bookworm-slim
